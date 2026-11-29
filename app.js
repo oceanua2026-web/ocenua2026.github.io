@@ -48,6 +48,7 @@ let activeSubmenuId = "";
 let selectedLearningGrade = "";
 let selectedFlashcardGrade = "11";
 let selectedFlashcardSubject = "";
+let selectedFlashcardDiscipline = "";
 let selectedFlashcardCardIndex = 0;
 let selectedFlashcardVariantIndex = 0;
 let selectedPythonSubject = "python_basics";
@@ -59,6 +60,8 @@ let selectedNmtCardIndex = 0;
 let selectedNmtVariantIndex = 0;
 let activeNmtSessionId = "";
 let selectedStatsSessionId = "";
+let selectedOasisStatsSessionId = "";
+let activeOasisFrameWindow = null;
 const nmtDraftSelections = {};
 const loadedFlashcardScripts = new Set();
 const flashcardScriptPromises = new Map();
@@ -256,10 +259,11 @@ function getNmtStats() {
   try {
     const stats = JSON.parse(localStorage.getItem(nmtStatsStorageKey) || "{}");
     const sessions = Array.isArray(stats.sessions) ? stats.sessions : [];
+    const oasisSessions = Array.isArray(stats.oasisSessions) ? stats.oasisSessions : [];
     sessions.forEach(updateNmtSessionScore);
-    return { sessions };
+    return { sessions, oasisSessions };
   } catch {
-    return { sessions: [] };
+    return { sessions: [], oasisSessions: [] };
   }
 }
 
@@ -270,13 +274,21 @@ function getUserNmtSessions() {
   ));
 }
 
+function getUserOasisSessions() {
+  const userKey = getStatsUserKey();
+  return getNmtStats().oasisSessions
+    .filter((session) => session && (session.userKey || "guest") === userKey)
+    .sort((a, b) => new Date(b.completedAt || b.startedAt || 0) - new Date(a.completedAt || a.startedAt || 0));
+}
+
 function isPythonStatsSession(session) {
   return String(session?.yearId || "") === "python";
 }
 
 function saveNmtStats(stats) {
   localStorage.setItem(nmtStatsStorageKey, JSON.stringify({
-    sessions: Array.isArray(stats.sessions) ? stats.sessions : []
+    sessions: Array.isArray(stats.sessions) ? stats.sessions : [],
+    oasisSessions: Array.isArray(stats.oasisSessions) ? stats.oasisSessions : []
   }));
 }
 
@@ -722,7 +734,7 @@ function renderMenuContent(sectionId) {
     schedule: renderScheduleSection,
     about: () => renderStaticSection("Про програму", [
       "Авторське право © Бортнік О. В. & Бортнік В. М., 2026. Усі права захищено.",
-        "Версія 2026.11.21.001345. Оновлено 21.11.2026 о 00:13:45 (Europe/Kyiv)."
+        "Версія 2026.11.26.0133. Оновлено 26.11.2026 о 01:33 (Europe/Kyiv)."
     ]),
     profile: renderExitSection
   };
@@ -1135,15 +1147,18 @@ async function renderFlashcardsSection(
   gradeId = selectedFlashcardGrade || getDefaultFlashcardGrade(),
   subjectId = selectedFlashcardSubject,
   cardIndex = selectedFlashcardCardIndex,
-  variantIndex = selectedFlashcardVariantIndex
+  variantIndex = selectedFlashcardVariantIndex,
+  discipline = selectedFlashcardDiscipline
 ) {
   const requestId = ++flashcardRenderRequest;
   const requestedGrade = String(gradeId || getDefaultFlashcardGrade());
   menuContent.innerHTML = `<p class="empty-text">Завантаження карток ${escapeHtml(requestedGrade === "nmt" ? "НМТ" : `${requestedGrade} класу`)}...</p>`;
   try {
-    await ensureFlashcardData(requestedGrade, subjectId);
+    const bookSelection = resolveFlashcardBookSelection(requestedGrade, subjectId, discipline);
+    const dataSubjectId = bookSelection.isApplicable ? bookSelection.subjectId : subjectId;
+    await ensureFlashcardData(requestedGrade, dataSubjectId);
     if (requestId !== flashcardRenderRequest || activeMenuId !== "flashcards") return;
-    renderLoadedFlashcardsSection(requestedGrade, subjectId, cardIndex, variantIndex);
+    renderLoadedFlashcardsSection(requestedGrade, subjectId, cardIndex, variantIndex, discipline);
   } catch (error) {
     if (requestId !== flashcardRenderRequest) return;
     menuContent.innerHTML = `
@@ -1154,16 +1169,67 @@ async function renderFlashcardsSection(
       </div>
     `;
     menuContent.querySelector("[data-flash-retry]")?.addEventListener("click", () => {
-      renderFlashcardsSection(requestedGrade, subjectId, cardIndex, variantIndex);
+      renderFlashcardsSection(requestedGrade, subjectId, cardIndex, variantIndex, discipline);
     });
   }
+}
+
+function getTextbookSubjectMetadata(grade) {
+  const subjectConfigs = gradeFlashcardCatalog.grades?.[grade]?.subjects || [];
+  const collator = new Intl.Collator("uk-UA", { sensitivity: "base", numeric: true });
+  return subjectConfigs
+    .filter((subjectConfig) => subjectConfig.dataFile)
+    .map((subjectConfig) => {
+      const label = String(subjectConfig.label || subjectConfig.id || "").trim();
+      const years = label.match(/20\d{2}/g) || String(subjectConfig.id || "").match(/20\d{2}/g) || [];
+      const year = years.at(-1) || "";
+      const separatorIndex = label.search(/\s[—–-]\s/);
+      let subjectName = (separatorIndex >= 0 ? label.slice(0, separatorIndex) : label.replace(/\s+20\d{2}.*$/u, "")).trim();
+      subjectName = subjectName
+        .replace(/\s*\([^)]*(?:рівень|класи)[^)]*\)\s*$/iu, "")
+        .replace(/:\s*.*$/u, "")
+        .replace(/\s+і початки аналізу$/iu, "")
+        .trim();
+      return {
+        id: subjectConfig.id,
+        label,
+        year,
+        discipline: subjectName || label
+      };
+    })
+    .filter((subject) => Number(subject.year) >= 2018)
+    .sort((subjectA, subjectB) => collator.compare(subjectA.label, subjectB.label));
+}
+
+function resolveFlashcardBookSelection(grade, subjectId, discipline) {
+  const books = getTextbookSubjectMetadata(grade);
+  if (!books.length) return { isApplicable: false, books: [], disciplines: [], subjectId };
+
+  const preferredBook = books.find((book) => book.id === subjectId);
+  const collator = new Intl.Collator("uk-UA", { sensitivity: "base", numeric: true });
+  const disciplines = [...new Set(books.map((book) => book.discipline))]
+    .sort((a, b) => collator.compare(a, b));
+  const selectedDiscipline = disciplines.includes(String(discipline))
+    ? String(discipline)
+    : (preferredBook?.discipline || disciplines[0]);
+  const matchingBooks = books.filter((book) => book.discipline === selectedDiscipline);
+  const selectedBook = matchingBooks.find((book) => book.id === subjectId) || matchingBooks[0];
+
+  return {
+    isApplicable: true,
+    books: matchingBooks,
+    disciplines,
+    discipline: selectedDiscipline,
+    subjectId: selectedBook?.id || ""
+  };
 }
 
 function renderLoadedFlashcardsSection(
   gradeId = selectedFlashcardGrade || getDefaultFlashcardGrade(),
   subjectId = selectedFlashcardSubject,
   cardIndex = selectedFlashcardCardIndex,
-  variantIndex = selectedFlashcardVariantIndex
+  variantIndex = selectedFlashcardVariantIndex,
+  discipline = selectedFlashcardDiscipline
 ) {
   const classes = getFlashcardGrades();
   const previousGrade = selectedFlashcardGrade;
@@ -1176,10 +1242,20 @@ function renderLoadedFlashcardsSection(
   const flashYearKey = getFlashcardYearKey(selectedFlashcardGrade);
   const gradeData = getFlashcardGradeData(selectedFlashcardGrade);
   const subjects = sortFlashcardSubjectEntries(Object.entries(gradeData.subjects || {}));
+  const bookSelection = resolveFlashcardBookSelection(
+    selectedFlashcardGrade,
+    subjectId,
+    discipline
+  );
 
-  selectedFlashcardSubject = subjectId && gradeData.subjects?.[subjectId]
-    ? subjectId
-    : (subjects[0]?.[0] || "");
+  if (bookSelection.isApplicable) {
+    selectedFlashcardDiscipline = bookSelection.discipline;
+    selectedFlashcardSubject = bookSelection.subjectId;
+  } else {
+    selectedFlashcardSubject = subjectId && gradeData.subjects?.[subjectId]
+      ? subjectId
+      : (subjects[0]?.[0] || "");
+  }
 
   if (previousGrade !== selectedFlashcardGrade || previousSubject !== selectedFlashcardSubject) {
     selectedFlashcardCardIndex = 0;
@@ -1214,6 +1290,64 @@ function renderLoadedFlashcardsSection(
   selectedNmtCardIndex = selectedFlashcardCardIndex;
   selectedNmtVariantIndex = selectedFlashcardVariantIndex;
 
+  const textbookMetadata = bookSelection.isApplicable ? getTextbookSubjectMetadata(selectedFlashcardGrade) : [];
+  const disciplineSelectWidth = Math.max(8, ...bookSelection.disciplines.map((name) => Array.from(name).length)) + 3;
+  const bookSelectWidth = Math.max(12, ...textbookMetadata.map((book) => Array.from(book.label).length)) + 3;
+  const variantSelectWidth = Math.max(12, ...variantOptions.map((option) =>
+    Array.from(`${option.label} · ${option.cardCount} завд.`).length
+  )) + 3;
+  const selectorMarkup = bookSelection.isApplicable ? `
+    <div class="flashcards-textbook-selectors">
+      <div class="flashcards-book-row">
+        <select id="flashcardDisciplineSelect" aria-label="Предмет" style="width:${disciplineSelectWidth}ch">
+          ${bookSelection.disciplines.map((name) => `
+            <option value="${escapeHtml(name)}"${name === selectedFlashcardDiscipline ? " selected" : ""}>${escapeHtml(name)}</option>
+          `).join("")}
+        </select>
+        <select id="flashcardBookSelect" aria-label="Підручник" style="width:${bookSelectWidth}ch">
+          ${bookSelection.books.map((book) => `
+            <option value="${escapeHtml(book.id)}"${book.id === selectedFlashcardSubject ? " selected" : ""}>${escapeHtml(book.label)}</option>
+          `).join("")}
+        </select>
+        <span class="flashcards-section-mark" aria-hidden="true">§</span>
+        <select id="flashcardVariantSelect" aria-label="Параграф" style="width:${variantSelectWidth}ch"${variantOptions.length ? "" : " disabled"}>
+          ${variantOptions.length ? variantOptions.map((option) => `
+            <option value="${option.variantIndex}"${option.variantIndex === selectedFlashcardVariantIndex ? " selected" : ""}>
+              ${escapeHtml(option.label)} · ${option.cardCount} завд.
+            </option>
+          `).join("") : `<option value="">Набори ще не додані</option>`}
+        </select>
+      </div>
+    </div>
+  ` : `
+    <div class="flashcards-select-row${variantOptions.length ? "" : " is-single-select"}">
+      ${subjects.length ? `
+        <label class="nmt-subject-select">
+          <span>${selectedFlashcardGrade === "nmt" ? "Предмет" : "Підручник"}</span>
+          <select id="flashcardSubjectOnlySelect">
+            ${subjects.map(([currentSubjectId, subject]) => `
+              <option value="${escapeHtml(currentSubjectId)}"${currentSubjectId === selectedFlashcardSubject ? " selected" : ""}>
+                ${escapeHtml(subject.label || currentSubjectId)}
+              </option>
+            `).join("")}
+          </select>
+        </label>
+      ` : ""}
+      ${variantOptions.length ? `
+        <label class="nmt-subject-select">
+          <span>${selectedFlashcardGrade === "nmt" ? "Варіант тесту" : "Назва параграфа"}</span>
+          <select id="flashcardVariantSelect">
+            ${variantOptions.map((option) => `
+              <option value="${option.variantIndex}"${option.variantIndex === selectedFlashcardVariantIndex ? " selected" : ""}>
+                ${escapeHtml(option.label)} · ${option.cardCount} завд.
+              </option>
+            `).join("")}
+          </select>
+        </label>
+      ` : ""}
+    </div>
+  `;
+
   menuContent.innerHTML = `
     <div class="nmt-workspace school-flashcards-workspace">
       <div class="flashcards-section-head">
@@ -1233,32 +1367,7 @@ function renderLoadedFlashcardsSection(
             </button>
           </div>
         </div>
-        <div class="flashcards-select-row${variantOptions.length ? "" : " is-single-select"}">
-          ${subjects.length ? `
-            <label class="nmt-subject-select">
-              <span>${selectedFlashcardGrade === "nmt" ? "Предмет" : "Підручник"}</span>
-              <select id="flashcardSubjectOnlySelect">
-                ${subjects.map(([subjectId, subject]) => `
-                  <option value="${escapeHtml(subjectId)}"${subjectId === selectedFlashcardSubject ? " selected" : ""}>
-                    ${escapeHtml(subject.label || subjectId)}
-                  </option>
-                `).join("")}
-              </select>
-            </label>
-          ` : ""}
-          ${variantOptions.length ? `
-            <label class="nmt-subject-select">
-              <span>${selectedFlashcardGrade === "nmt" ? "Варіант тесту" : "Назва параграфа"}</span>
-              <select id="flashcardVariantSelect">
-                ${variantOptions.map((option) => `
-                  <option value="${option.variantIndex}"${option.variantIndex === selectedFlashcardVariantIndex ? " selected" : ""}>
-                    ${escapeHtml(option.label)} · ${option.cardCount} завд.
-                  </option>
-                `).join("")}
-              </select>
-            </label>
-          ` : ""}
-        </div>
+        ${selectorMarkup}
       </div>
       ${subjects.length
         ? (activeSubject ? `${(activeSubject.variants || []).some((variant) => variant.excludedCardCount) ? `<p class="empty-text">Запитання з підтвердженими змістовими помилками виключено з тестування до виправлення.</p>` : ""}${renderNmtSubject(activeSubject)}` : "")
@@ -1288,6 +1397,40 @@ function renderLoadedFlashcardsSection(
   if (subjectOnlySelect) {
     subjectOnlySelect.addEventListener("change", () => {
       renderFlashcardsSection(selectedFlashcardGrade, subjectOnlySelect.value, 0, 0);
+    });
+  }
+
+  const disciplineSelect = document.getElementById("flashcardDisciplineSelect");
+  if (disciplineSelect) {
+    disciplineSelect.addEventListener("change", () => {
+      const selection = resolveFlashcardBookSelection(
+        selectedFlashcardGrade,
+        "",
+        disciplineSelect.value
+      );
+      renderFlashcardsSection(
+        selectedFlashcardGrade,
+        selection.subjectId,
+        0,
+        0,
+        selection.discipline
+      );
+    });
+  }
+
+  const bookSelect = document.getElementById("flashcardBookSelect");
+  if (bookSelect) {
+    bookSelect.addEventListener("change", () => {
+      const selectedBook = getTextbookSubjectMetadata(selectedFlashcardGrade)
+        .find((book) => book.id === bookSelect.value);
+      if (!selectedBook) return;
+      renderFlashcardsSection(
+        selectedFlashcardGrade,
+        selectedBook.id,
+        0,
+        0,
+        selectedBook.discipline
+      );
     });
   }
 
@@ -1813,8 +1956,11 @@ function renderExitSection() {
 function renderStatsSection(sessionId = selectedStatsSessionId) {
   const profile = getProfile();
   const sessions = getUserNmtSessions().filter((session) => !isPythonStatsSession(session));
+  const oasisSessions = getUserOasisSessions();
   const selectedSession = sessions.find((session) => session.id === sessionId) || sessions[0] || null;
+  const selectedOasisSession = oasisSessions.find((session) => session.id === selectedOasisStatsSessionId) || oasisSessions[0] || null;
   selectedStatsSessionId = selectedSession?.id || "";
+  selectedOasisStatsSessionId = selectedOasisSession?.id || "";
   const completedCount = sessions.filter((session) => session.status === "completed").length;
   const totalCorrect = sessions.reduce((sum, session) => sum + Number(session.correctCount || 0), 0);
   const totalWrong = sessions.reduce((sum, session) => sum + Number(session.wrongCount || 0), 0);
@@ -1840,14 +1986,23 @@ function renderStatsSection(sessionId = selectedStatsSessionId) {
         ${sessions.map((session) => renderStatsSessionRow(session)).join("")}
       </div>
       ${selectedSession ? renderStatsSessionDetails(selectedSession) : ""}
-      <button class="ghost-action full-action" type="button" id="exportNmtStats">Завантажити файл статистики</button>
     ` : `
-      <p class="empty-text">Статистики ще немає. Відкрийте НМТ або Флешкартки і виберіть відповідь у тестовій картці.</p>
+      <p class="empty-text">Історії тестових карток ще немає. Відкрийте НМТ або Флешкартки й дайте відповідь у тестовій картці.</p>
     `}
   `;
 
+  menuContent.insertAdjacentHTML("beforeend", renderOasisStatsPanel(oasisSessions, selectedOasisSession));
+  if (sessions.length || oasisSessions.length) {
+    menuContent.insertAdjacentHTML("beforeend", '<button class="ghost-action full-action" type="button" id="exportNmtStats">Завантажити файл статистики</button>');
+  }
   menuContent.querySelectorAll("[data-stats-session-id]").forEach((button) => {
-    button.addEventListener("click", () => renderStatsSection(button.dataset.statsSessionId));
+    button.addEventListener("click", () => renderStatsSection(button.dataset.statsSessionId, selectedOasisStatsSessionId));
+  });
+  menuContent.querySelectorAll("[data-oasis-session-id]").forEach((button) => {
+    button.addEventListener("click", () => {
+      selectedOasisStatsSessionId = button.dataset.oasisSessionId;
+      renderStatsSection(selectedStatsSessionId, selectedOasisStatsSessionId);
+    });
   });
 
   bindGroupStatsPanel();
@@ -1855,6 +2010,98 @@ function renderStatsSection(sessionId = selectedStatsSessionId) {
   if (exportButton) {
     exportButton.addEventListener("click", exportNmtStatsFile);
   }
+}
+
+function formatOasisStatsNumber(value, digits = 1) {
+  const number = Number(value);
+  return Number.isFinite(number)
+    ? new Intl.NumberFormat("uk-UA", { maximumFractionDigits: digits }).format(number)
+    : "—";
+}
+
+function renderOasisStatsPanel(sessions, selectedSession) {
+  const averageScore = sessions.length
+    ? formatOasisStatsNumber(sessions.reduce((sum, session) => sum + Number(session.finalScore || 0), 0) / sessions.length, 1)
+    : "—";
+  const plantedTrees = sessions.reduce((sum, session) => sum + Number(session.treeCount || 0), 0);
+  const remainingTrees = sessions.reduce((sum, session) => sum + Number(session.finalTrees || 0), 0);
+  return '<section class="oasis-stats-section">' +
+    '<div class="content-head"><span>Результати</span><h3>Статистика модуля «Екосистема Оазис»</h3>' +
+    '<p>Історія завершених симуляцій для користувача ' + escapeHtml(getProfile().name?.trim() || "Гість") + ' зберігається в цьому браузері.</p></div>' +
+    '<div class="stats-strip oasis-stats-overview">' +
+    '<div><strong>' + sessions.length + '</strong><span>симуляцій</span></div>' +
+    '<div><strong>' + averageScore + '</strong><span>середня оцінка / 12</span></div>' +
+    '<div><strong>' + formatOasisStatsNumber(plantedTrees, 0) + '</strong><span>посаджено дерев</span></div>' +
+    '<div><strong>' + formatOasisStatsNumber(remainingTrees, 0) + '</strong><span>залишилося у помісячній симуляції</span></div>' +
+    '</div>' +
+    (sessions.length
+      ? '<div class="stats-session-list">' + sessions.map((session) => renderOasisStatsRow(session, selectedSession)).join("") + '</div>' +
+        (selectedSession ? renderOasisStatsDetails(selectedSession) : "")
+      : '<p class="empty-text">Завершених симуляцій Oasis ще немає. Запустіть симуляцію в модулі «Екосистема Оазис».</p>') +
+    '</section>';
+}
+
+function renderOasisStatsRow(session, selectedSession) {
+  const crop = session.cropLabel || session.crop || "Культура";
+  const difficultyLabel = session.difficulty === "low" ? "легкий варіант" : session.difficulty === "high" ? "складний варіант" : "середній варіант";
+  const endLabel = "наприкінці року";
+  return '<button class="result-row oasis-stats-row' + (session.id === selectedSession?.id ? " is-selected" : "") +
+    '" type="button" data-oasis-session-id="' + escapeHtml(session.id) + '">' +
+    '<strong>' + escapeHtml(crop) + ' · ' + escapeHtml(formatOasisStatsNumber(session.area, 1)) + ' га</strong>' +
+    '<span>' + escapeHtml(formatDateTime(session.completedAt || session.startedAt)) + ' · ' + escapeHtml(difficultyLabel) + ' · оцінка ' +
+    escapeHtml(formatOasisStatsNumber(session.finalScore, 1)) + '/12 · дерев ' + endLabel + ' ' +
+    escapeHtml(formatOasisStatsNumber(session.finalTrees, 0)) + '</span></button>';
+}
+
+function renderOasisStatsDetails(session) {
+  const score = session.score || {};
+  const scoreRows = Array.isArray(score.rows) ? score.rows : [];
+  const months = Array.isArray(session.months) ? session.months : [];
+  const number = (value, digits = 1) => escapeHtml(formatOasisStatsNumber(value, digits));
+  const floodedTrees = Number(session.floodedTrees ?? months.find((month) => Number.isFinite(Number(month.inBasin)))?.inBasin ?? 0);
+  const scoreableTrees = Number(session.scoreableTrees ?? Math.max(0, Number(session.finalTrees || 0) - floodedTrees));
+  const treeSummary = '<h4>Підсумок дерев</h4><div class="oasis-month-table-wrap"><table class="oasis-stats-table"><thead><tr><th>Показник</th><th>Кількість</th></tr></thead><tbody>' +
+    '<tr><td>Дерева у помісячній симуляції</td><td>' + number(session.finalTrees, 0) + '</td></tr>' +
+    '<tr><td>Затоплено чашею греблі (рахуються окремо)</td><td>' + number(floodedTrees, 0) + '</td></tr>' +
+    '<tr><td><strong>Заліковий урожай після віднімання затоплених дерев</strong></td><td><strong>' + number(scoreableTrees, 0) + '</strong></td></tr>' +
+    '</tbody></table></div>';
+  const scoreTable = scoreRows.length
+    ? '<div class="oasis-month-table-wrap"><table class="oasis-stats-table"><thead><tr><th>Категорія</th><th>Бали</th><th>Максимум</th></tr></thead><tbody>' +
+      scoreRows.map((row) => '<tr><td>' + escapeHtml(row[0]) + '</td><td>' + number(row[1], 2) + '</td><td>' + number(row[2], 2) + '</td></tr>').join("") +
+      '<tr><td><strong>Підсумкова оцінка</strong></td><td><strong>' + number(score.finalScore, 2) + '</strong></td><td>12</td></tr></tbody></table></div>'
+    : "";
+  const reportMonths = session.difficulty === "low" ? months.slice(0, 1) : months;
+  const monthTable = months.length
+    ? '<h4>' + (session.difficulty === "low" ? 'Один крок повторюваного місячного балансу' : 'Місячний баланс води та дерев') + '</h4><div class="oasis-month-table-wrap"><table class="oasis-stats-table"><thead><tr>' +
+      (session.difficulty === "low" ? '<th>Крок моделі</th>' : '<th>Місяць</th>') + '<th>Притік, м³</th><th>Скид, м³</th><th>Подача обладнання, м³</th><th>Використано, м³</th><th>Перелив, м³</th><th>Залишок, м³</th><th>Дерева на початку</th><th>Дерева наприкінці</th><th>Втрати від посухи</th><th>Понад місткість саду</th></tr></thead><tbody>' +
+      reportMonths.map((month) => '<tr><td>' + escapeHtml(session.difficulty === "low" ? 'Перший крок' : (month.month || "—")) + '</td><td>' + number(month.inflow, 0) + '</td><td>' +
+        number(month.downstream, 0) + '</td><td>' + number(month.equipmentLimit, 0) + '</td><td>' + number(month.used, 0) +
+        '</td><td>' + number(month.overflow, 0) + '</td><td>' + number(month.storage, 0) +
+        '</td><td>' + number(month.aliveAtStart, 0) + '</td><td>' + number(month.alive, 0) + '</td><td>' +
+        number(month.droughtDeaths, 0) + '</td><td>' + number(month.crowdingDeaths, 0) + '</td></tr>').join("") +
+      '</tbody></table></div>'
+    : "";
+  const modeLabel = session.mode === "battery" ? "день від сонячних панелей і ніч від акумулятора" : "денний режим від сонячних панелей";
+  const difficultyLabel = session.difficulty === "low" ? "легкий варіант" : session.difficulty === "high" ? "складний варіант" : "середній варіант";
+  const scoreDetails = session.difficulty === "high"
+    ? ' · економічний штраф ' + number(score.economicPenalty, 2) + ' · штраф за скид ' + number(score.releasePenalty, 2) + ' · витрати ' + number(score.studentCost, 0) + ' кредитів.'
+    : session.difficulty === "low" ? ' · грошових штрафів не застосовувалося.' : ' · без грошових витрат та економічного штрафу.';
+  const endLabel = "наприкінці року";
+  return '<div class="linked-panel stats-session-detail oasis-stats-detail"><strong>' +
+    escapeHtml(session.cropLabel || session.crop || "Симуляція Oasis") + ' · ' + number(session.area, 1) + ' га</strong>' +
+    '<p>Старт: ' + escapeHtml(formatDateTime(session.startedAt)) + ' · завершення: ' + escapeHtml(formatDateTime(session.completedAt)) + '</p>' +
+    '<p>Учасник: ' + escapeHtml(session.userName || "Гість") + ' · режим: ' + escapeHtml(modeLabel) + ' · складність: ' + escapeHtml(difficultyLabel) + '</p>' +
+    '<p>Графік за доступної енергії: день ' + number(session.dayHours) + '/12 год від сонячних панелей · ніч ' +
+    number(session.nightHours) + '/12 год від акумулятора.</p>' +
+    '<p>Дощ ×' + number(session.rainMultiplier) + ' · посаджено ' + number(session.treeCount, 0) +
+    ' дерев · ' + endLabel + ' залишилося ' + number(session.finalTrees, 0) +
+    (session.difficulty === "low" ? ' дерев.</p>' : ' · комп’ютерний орієнтир ' + number(session.benchmarkTrees, 0) + ' дерев.</p>') +
+    '<p>Гребля ' + number(session.damLength, 0) + ' × ' + number(session.damHeight, 0) + ' м · скид ' +
+    number(session.release, 0) + ' м³/міс. · труба ' + number(session.pipe, 0) + ' мм · насос ' +
+    number(session.pump) + ' кВт · панелі ' + number(session.solar) + ' кВт · акумулятор ' +
+    number(session.battery) + ' кВт·год.</p>' +
+    '<p>Оцінка ' + number(score.finalScore, 2) + '/12 · базові бали ' + number(score.baseScore, 2) + scoreDetails + '</p>' +
+    treeSummary + scoreTable + monthTable + '</div>';
 }
 
 function renderStatsSessionRow(session) {
@@ -1966,17 +2213,18 @@ function bindGroupStatsPanel() {
 function exportNmtStatsFile() {
   const payload = {
     exportedAt: new Date().toISOString(),
-    schemaVersion: 3,
+    schemaVersion: 4,
     userKey: getStatsUserKey(),
     profile: getProfile(),
-    sessions: getUserNmtSessions().filter((session) => !isPythonStatsSession(session))
+    sessions: getUserNmtSessions().filter((session) => !isPythonStatsSession(session)),
+    oasisSessions: getUserOasisSessions()
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   const safeUser = getStatsUserKey().replace(/[^\p{L}\p{N}_-]+/gu, "_");
   link.href = url;
-  link.download = `oceanua-test-statystyka-${safeUser}-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = `oceanua-statystyka-${safeUser}-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -2616,7 +2864,7 @@ function renderNmtCard(sourceCard, index, total, session) {
         <span class="nmt-card-number">Завдання ${escapeHtml(number)} з ${escapeHtml(total)}</span>
         ${cardDetails.map((detail) => `<span>${escapeHtml(detail)}</span>`).join("")}
       </div>
-      <div class="nmt-question">${sanitizeNmtHtml(question)}</div>
+      <div class="nmt-question">${renderNmtMarkup(question)}</div>
       ${renderNmtCardMedia(card, "question")}
       ${isMatching
         ? renderNmtMatchingCard(card, response)
@@ -2757,7 +3005,7 @@ function renderNmtOption(option, correctKey, response = null, selectable = false
   ].filter(Boolean).join(" ");
   const inner = `
     <span class="nmt-option-key">${escapeHtml(option.key || "")}</span>
-    <span class="nmt-option-text">${sanitizeNmtHtml(option.textHtml || option.text || "")}</span>
+    <span class="nmt-option-text">${renderNmtMarkup(option.textHtml || option.text || "")}</span>
   `;
   if (selectable) {
     return `
@@ -2775,7 +3023,7 @@ function renderNmtOption(option, correctKey, response = null, selectable = false
 
 function renderNmtCorrectTitle(card) {
   if (card.type === "matching") return "Правильна відповідність";
-  if (card.type === "input") return `Правильна відповідь: ${escapeHtml(card.correctKey || "-")}`;
+  if (card.type === "input") return `Правильна відповідь: ${renderNmtMathText(card.correctKey || "-")}`;
   if (card.type === "order") return `Правильна послідовність: ${escapeHtml(card.correctKey || "-")}`;
   if (card.type === "multi") return `Правильні варіанти: ${escapeHtml(card.correctKey || "-")}`;
   return `Правильний варіант: ${escapeHtml(card.correctKey || "-")}`;
@@ -2786,7 +3034,7 @@ function renderNmtCorrectContent(card, response) {
     return renderNmtCorrectPairs(card.correctPairs || [], card.correctKey || "");
   }
   if (card.type === "input") {
-    return `<p>${escapeHtml(card.answerText || card.correctKey || "Відповідь ще не додана.")}</p>`;
+    return `<p>${renderNmtMathText(card.answerText || card.correctKey || "Відповідь ще не додана.")}</p>`;
   }
   if (card.type === "order") {
     return renderNmtCorrectPairs(
@@ -2799,7 +3047,7 @@ function renderNmtCorrectContent(card, response) {
   }
   const correctKeys = String(card.correctKey || "").split(";").filter(Boolean);
   if (card.answerText) {
-    return `<p class="nmt-answer-extended">${escapeHtml(card.answerText)}</p>${response ? renderNmtCardMedia(card, "answer") : ""}`;
+    return `<p class="nmt-answer-extended">${renderNmtMathText(card.answerText)}</p>${response ? renderNmtCardMedia(card, "answer") : ""}`;
   }
   const correctOptions = (card.options || []).filter((option) => correctKeys.includes(option.key));
   if (!correctOptions.length) {
@@ -2815,7 +3063,7 @@ function renderNmtCorrectPairs(pairs, fallback) {
 
   return `
     <div class="nmt-correct-pairs">
-      ${pairs.map((pair) => `<span>${escapeHtml(pair.prompt)} - ${escapeHtml(pair.option)}</span>`).join("")}
+      ${pairs.map((pair) => `<span>${renderNmtMathText(pair.prompt)} - ${renderNmtMathText(pair.option)}</span>`).join("")}
     </div>
   `;
 }
@@ -2840,6 +3088,16 @@ function sanitizeNmtHtml(value) {
       const normalized = tag.toLowerCase();
       return allowed.includes(normalized) && normalized !== "br" ? `</${normalized}>` : "";
     });
+}
+
+function renderNmtMarkup(value) {
+  const sanitized = sanitizeNmtHtml(value);
+  return window.OceanMathRenderer?.renderMarkup(sanitized) || sanitized;
+}
+
+function renderNmtMathText(value) {
+  const text = String(value || "");
+  return window.OceanMathRenderer?.renderText(text) || escapeHtml(text);
 }
 
 function renderStaticSection(title, paragraphs) {
@@ -3137,16 +3395,37 @@ function renderOasisSection() {
     <iframe
       class="oasis-module-frame"
       title="${english ? "Interactive STEM module “Oasis Ecosystem”" : "Інтерактивний STEM-модуль «Екосистема Оазис»"}"
-      src="modules/oasis/index.html?v=20261120-2307"
+      src="modules/oasis/index.html?v=20261126-0133"
       loading="eager"
       style="display:block;width:100%;height:calc(100dvh - 120px);min-height:620px;margin-top:48px;border:0;border-radius:16px;background:#f4f5ef"
     ></iframe>
   `;
   const frame = menuContent.querySelector(".oasis-module-frame");
+  activeOasisFrameWindow = frame.contentWindow;
   frame.addEventListener("load", () => {
     frame.contentWindow?.postMessage({ type: "oceanua-language", language: english ? "en" : "uk" }, window.location.origin);
   }, { once: true });
 }
+
+window.addEventListener("message", (event) => {
+  if (event.source !== activeOasisFrameWindow || event.data?.type !== "oceanua-oasis-result") return;
+  const session = event.data.session;
+  const expectedMonths = 12;
+  if (!session || typeof session.id !== "string" || !session.id || !Array.isArray(session.months) || session.months.length !== expectedMonths) return;
+  const requiredNumbers = ["area", "treeCount", "finalTrees", "finalScore", "dayHours", "nightHours"];
+  if (requiredNumbers.some((key) => !Number.isFinite(Number(session[key])))) return;
+  if (!session.score || !Array.isArray(session.score.rows)) return;
+  const profile = getProfile();
+  const oasisSession = {
+    ...session,
+    userKey: getStatsUserKey(),
+    userName: profile.name?.trim() || "Гість"
+  };
+  const stats = getNmtStats();
+  stats.oasisSessions = stats.oasisSessions.filter((item) => item.id !== oasisSession.id);
+  stats.oasisSessions.push(oasisSession);
+  saveNmtStats(stats);
+});
 
 menuToggle.addEventListener("click", returnHome);
 sectionBack.addEventListener("click", returnHome);
@@ -3168,3 +3447,11 @@ if ("serviceWorker" in navigator) {
 
 updateProfileStatus();
 returnHome();
+
+
+
+
+
+
+
+

@@ -77,6 +77,16 @@
         const code=s.preview&&state.selected!==null?s.options[state.selected]:s.code;
         panel.innerHTML=`<div class="python-lessons">${btn('home','← Усі матеріали','class="lesson-back"')}<span class="lesson-badge">Урок ${lessons.indexOf(lesson)+1}: ${esc(lesson.title)}</span><div class="lesson-progress"><span>Крок ${state.step+1} із ${steps.length}</span><progress max="${steps.length}" value="${state.step+1}" aria-label="Прогрес уроку"></progress></div><article class="lesson-card"><span class="lesson-badge">${question?'Ваша черга':'Мінілекція'}</span><h2 id="lessonStepTitle" tabindex="-1">${esc(s.title)}</h2><p>${esc(s.text)}</p>${code?`<pre class="lesson-code"><code>${esc(code)}</code></pre>`:''}${s.output?`<div class="lesson-output"><span>Результат прикладу</span><pre>${esc(s.output)}</pre></div>`:''}${s.lines?`<div class="lesson-lines" role="group" aria-label="Виберіть рядок із помилкою">${s.lines.map((line,i)=>`<button type="button" data-lesson-choice="${i}" class="${state.selected===i?(done?'is-correct':'is-selected'):''}" ${done?'disabled':''}><span>${i+1}</span><code>${esc(line)}</code></button>`).join('')}</div>`:''}${s.repair?`<pre class="lesson-code"><code>for i in range(1, <mark>${chosen}</mark>):\n    print(i)</code></pre>`:''}${s.options&&!s.assemble?`<div class="lesson-choices" role="group" aria-label="Варіанти відповіді">${s.options.map((o,i)=>`<button type="button" data-lesson-choice="${i}" class="${state.selected===i?(done?'is-correct':'is-selected'):''}" ${done?'disabled':''}>${esc(o)}</button>`).join('')}</div>`:''}${activity}${s.repair?`<div class="lesson-output"><span>Покрокова демонстрація обраного діапазону</span><pre>${state.trace?trace.slice(0,state.trace).join('\n'):'Натисніть «Наступна ітерація»'}</pre>${btn('trace',state.trace>=trace.length?'Почати демонстрацію знову':'Наступна ітерація')}</div>`:''}<div class="lesson-feedback ${done?'is-success':''}" role="status" aria-live="polite">${esc(state.feedback)}</div>${state.hints.includes(state.step)?`<aside class="lesson-hint">${esc(s.hint)}</aside>`:''}<div class="lesson-actions">${s.hint&&!done?btn('hint','Підказка'):''}${btn('next',state.step===steps.length-1?'Підсумок уроку →':'Далі →',`class="lesson-primary" ${question&&!done?'disabled':''}`)}</div></article><p class="lesson-note">Можна пробувати знову. ${storageAvailable?'Прогрес зберігається у цьому браузері.':'Збереження недоступне: не закривайте сторінку до завершення.'}</p></div>`;
       }
+      const lessonScreen=panel.querySelector('.python-lessons');
+      if(lessonScreen){
+        lessonScreen.querySelector('.lesson-back')?.remove();
+        const toolbar=document.createElement('nav');
+        toolbar.className='lesson-toolbar';
+        toolbar.setAttribute('aria-label','Навігація уроку');
+        toolbar.innerHTML=`${btn('home','← Усі матеріали','class="lesson-back"')}${btn('restart','Спочатку','class="lesson-restart" title="Почати урок спочатку"')}`;
+        lessonScreen.prepend(toolbar);
+        lessonScreen.querySelectorAll('[data-lesson-action="restart"]').forEach((button)=>{if(!toolbar.contains(button))button.remove();});
+      }
     }
     panel.scrollTop=view==='home'?0:oldScroll;
     panel.querySelectorAll('[data-lesson-action]').forEach(el=>el.addEventListener('click',()=>{

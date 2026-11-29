@@ -3,8 +3,11 @@
 Read `README.md` in this directory before editing this application. It is
 the authoritative guide to the program structure and flashcard format.
 
-- Keep application code, tools, data, and images inside OceanUA. The school
-  folder is an import source only, not a runtime dependency.
+- Keep runtime application code, data, and images inside OceanUA. Put new
+  development/import tools, reports, backups, and temporary work outside
+  OceanUA, preferably in the sibling `../OceanUA-tools` folder; do not create
+  a new `Tools` folder inside OceanUA. The school folder is an import source
+  only, not a runtime dependency. Do not move existing files unless asked.
 - Use the user's latest prepared source edition. Grade 9 currently uses v21,
   superseding Work 4. Import prepared tests only; missing explanations must
   be authored as paraphrases, with content alignment checked beyond IDs.
