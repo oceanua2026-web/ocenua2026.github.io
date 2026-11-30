@@ -78,8 +78,8 @@
     #oasis-simulation .month-inflow { color: var(--muted); font-size: 8px; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #oasis-simulation .month-count { font-size: 10px; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #oasis-simulation .month-unit { color: var(--muted); font-size: 8px; }
-    #oasis-simulation .month.current { background: var(--green-soft); border-color: var(--green); color: var(--green-deep); }
-    #oasis-simulation .month.current .month-label, #oasis-simulation .month.current .month-unit { color: var(--green); }
+    #oasis-simulation .month.current, #oasis-simulation .month.low-selected { background: var(--green-soft); border-color: var(--green); color: var(--green-deep); }
+    #oasis-simulation .month.current .month-label, #oasis-simulation .month.current .month-unit, #oasis-simulation .month.low-selected .month-label { color: var(--green); font-weight: 600; }
     #oasis-simulation .month.complete { border-color: light-dark(#b9d1bd, #43634b); }
     #oasis-simulation .month.dry .month-count { color: var(--red); }
     #oasis-simulation .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 20px 2px 10px; }
@@ -161,7 +161,7 @@
     #oasis-simulation .timeline-head { margin: 0 2px 6px; }
     #oasis-simulation .timeline-head h2 { font-size: 12px; }
     #oasis-simulation .month-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
-    #oasis-simulation[data-difficulty="low"] .month-strip { grid-template-columns: repeat(12, minmax(72px, 1fr)); overflow-x: auto; overscroll-behavior-inline: contain; }
+    #oasis-simulation .month[hidden] { display: none !important; }
     #oasis-simulation .month { min-height: 54px; padding: 4px 2px; gap: 2px; }
     #oasis-simulation .month-label { font-size: 9px; }
     #oasis-simulation .month-inflow { font-size: 7px; white-space: nowrap; }
@@ -193,6 +193,9 @@
     #oasis-simulation .crop-facts strong { color: var(--ink); font-weight: 500; }
     #oasis-simulation .tree-entry { display: grid; grid-template-columns: minmax(0, 1fr) 105px; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
     #oasis-simulation .tree-entry input { min-height: 30px; text-align: right; }
+    @keyframes tree-count-attention { 0%, 100% { border-color: #d98700; box-shadow: 0 0 0 0 rgba(217,135,0,.12); } 50% { border-color: #f3b900; box-shadow: 0 0 0 4px rgba(243,185,0,.34); } }
+    #oasis-simulation .tree-entry input.needs-tree-count { border: 2px solid #d98700; animation: tree-count-attention 1.15s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { #oasis-simulation .tree-entry input.needs-tree-count { animation: none; border-color: #d98700; box-shadow: 0 0 0 3px rgba(217,135,0,.24); } }
     #oasis-simulation .compact-controls { display: grid; gap: 7px; }
     #oasis-simulation .control-row { min-width: 0; padding: 7px 9px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
     #oasis-simulation .control-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
@@ -229,6 +232,21 @@
     #oasis-simulation .formula { display: block; margin: 2px 0; color: var(--ink); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; overflow-wrap: anywhere; }
     #oasis-simulation .calculation-steps { display: grid; gap: 8px; margin: 8px 0 0; padding-left: 20px; }
     #oasis-simulation .calculation-steps li { padding-left: 3px; line-height: 1.45; }
+    #oasis-simulation [data-guide-variant][hidden] { display: none !important; }
+    #oasis-simulation .calculation-diagram-row { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; gap: 10px; margin: 8px 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); }
+    #oasis-simulation .calculation-diagram-row svg { display: block; width: 108px; height: 82px; overflow: visible; }
+    #oasis-simulation .calculation-diagram-row.basin-diagram-row { grid-template-columns: minmax(250px, 310px) minmax(0, 1fr); }
+    #oasis-simulation .calculation-diagram-row svg.basin-sketch { width: 300px; height: 150px; }
+    #oasis-simulation .calculation-diagram-row p { margin: 0; color: var(--ink); font-size: 11px; line-height: 1.45; }
+    #oasis-simulation .calculation-example { margin: 8px 0 0; }
+    #oasis-simulation .guide-field-link { display: inline; padding: 0; border: 0; border-bottom: 1px dashed currentColor; background: transparent; color: #1769aa; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+    #oasis-simulation .guide-field-link:hover, #oasis-simulation .guide-field-link:focus-visible { color: #0b4f86; border-bottom-style: solid; }
+    @media (max-width: 560px) {
+      #oasis-simulation .calculation-diagram-row { grid-template-columns: 88px minmax(0, 1fr); gap: 8px; padding: 6px; }
+      #oasis-simulation .calculation-diagram-row svg { width: 88px; height: 72px; }
+      #oasis-simulation .calculation-diagram-row.basin-diagram-row { grid-template-columns: minmax(190px, 230px) minmax(0, 1fr); }
+      #oasis-simulation .calculation-diagram-row svg.basin-sketch { width: 220px; height: 120px; }
+    }
     @media (max-width: 560px) { #oasis-simulation .formula-grid { grid-template-columns: 1fr; } }
     #oasis-simulation .range-card .limits { font-size: 8px; }
     #oasis-simulation .mode-select { display: flex; gap: 2px; padding: 2px; margin: 0; }
@@ -374,11 +392,20 @@
     #oasis-simulation .month-report col:nth-child(7) { width: 11%; }
     #oasis-simulation .month-report col:nth-child(8) { width: 12%; }
     #oasis-simulation .month-report col:nth-child(9) { width: 14%; }
+    @media (max-width: 720px) {
+      #oasis-simulation .month-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      #oasis-simulation .month-inflow { white-space: normal; overflow-wrap: anywhere; }
+    }
+    #oasis-simulation .garden-title,
+    #oasis-simulation .crop-picker,
+    #oasis-simulation .crop-facts,
+    #oasis-simulation .tree-entry { font-size: 14px; line-height: 1.4; }
+    #oasis-simulation .tree-entry input { min-height: 38px; font-size: 16px; }
   </style>
 
   <div class="screen">
     <header class="masthead">
-      <div class="brand"><div class="brand-mark" aria-hidden="true">🌴</div><div><div class="brand-title">STEM · Екосистема Оазис</div><div class="brand-sub">Охоплює шість предметів: географію, фізику, біологію, математику, економіку та інформатику.</div></div></div>
+      <div class="brand"><div class="brand-mark" aria-hidden="true">🌴</div><div><div class="brand-title">STEM · Екосистема Оазис</div><div class="brand-sub">Дозволяє виконати інженерний розрахунок зрошуваного саду та змоделювати ріст дерев у ньому протягом року.</div></div></div>
       <details class="scenario-disclosure"><summary class="scenario-tag">Прототип: Уед-Уарзазат, Марокко · притік 1:500</summary><div class="scenario-panel"><p>Уед-Уарзазат — сезонна річка на півдні Марокко, поблизу міста Уарзазат; вона належить до басейну річки Драа. У навчальній моделі притік задано з коефіцієнтом масштабування 1:500 — це розрахунковий прототип, а не точне відтворення фактичного водного режиму річки.</p></div></details>
     </header>
 
@@ -409,7 +436,7 @@
           <div class="month"><span class="month-label">11 міс.</span><span class="month-inflow"></span><span class="month-trees"><span class="month-count">—</span><span>дерев</span></span></div>
           <div class="month"><span class="month-label">12 міс.</span><span class="month-inflow"></span><span class="month-trees"><span class="month-count">—</span><span>дерев</span></span></div>
         </div>
-        <div class="timeline-actions"><div class="month-action"><button class="run-button" id="run-simulation" type="button">Підготовка симуляції</button><div class="prepare-status" id="prepare-status" aria-live="polite">Параметри завдання буде створено випадково</div></div><div class="quick-results" id="quick-results" aria-live="polite" data-tooltip="Оцінка врожаю враховує дерева після помісячного розрахунку за мінусом затоплених чашею. Перевитрати кредитів віднімаються окремо наприкінці."><div class="quick-card quick-card-trees"><span class="quick-card-label">Дерев у помісячній симуляції</span><strong id="quick-tree-count">—</strong></div><div class="quick-card quick-card-score"><span class="quick-card-label">Балів із 12</span><strong id="quick-score">—</strong></div></div></div>
+        <div class="timeline-actions"><div class="month-action"><button class="run-button" id="run-simulation" type="button">Підготовка симуляції</button><div class="prepare-status" id="prepare-status" aria-live="polite">Параметри завдання буде створено випадково</div></div><div class="quick-results" id="quick-results" aria-live="polite" data-tooltip="Оцінка враховує втрати дерев від нестачі води й лише затоплення понад комп’ютерний оптимум. Перевитрати кредитів віднімаються окремо наприкінці."><div class="quick-card quick-card-trees"><span class="quick-card-label">Дерев у помісячній симуляції</span><strong id="quick-tree-count">—</strong></div><div class="quick-card quick-card-score"><span class="quick-card-label">Балів із 12</span><strong id="quick-score">—</strong></div></div></div>
         <div class="progress-track" aria-label="Перебіг симуляції"><div class="progress-fill" id="progress-fill"></div></div>
       </section>
       <section class="garden-row" aria-label="Параметри саду">
@@ -424,7 +451,7 @@
           <div class="range-cards">
             <div class="range-card"><div class="label-line"><label class="field-label" for="dam-length">Довжина від водоспаду до греблі</label><details class="field-help"><summary class="hint-toggle cursor-interaction" aria-label="Підказка про довжину водосховища">?</summary><span class="hint-panel" role="note">Це довжина затопленої ділянки русла від водоспаду до греблі. Її вплив на об’єм залежить від вибраної форми чаші.</span></details><span class="field-value"><span id="dam-length-value">600</span> м</span></div><input id="dam-length" type="range" min="0" max="2000" step="1" value="600" aria-label="Довжина водосховища вздовж русла"><div class="limits"><span>0 м</span><span>2 000 м</span></div><p class="helper">Вартість довжини: <strong class="credit-inline" id="dam-length-credits">0</strong> кредитів · 1 кредит/м.</p></div>
             <div class="range-card"><div class="label-line"><label class="field-label" for="dam-height">Висота греблі</label><details class="field-help"><summary class="hint-toggle cursor-interaction" aria-label="Підказка про висоту греблі">?</summary><span class="hint-panel" role="note">Для розрахунку місткості використовується висота h* = min(h, 10 м). Вона задає радіус перерізу циліндричної чаші, радіус основи конуса та дві поперечні півосі еліпсоїдної чаші. Понад 10 м місткість не зростає.</span></details><span class="field-value"><span id="dam-height-value">7</span> м</span></div><input id="dam-height" type="range" min="0" max="20" step="1" value="7" aria-label="Висота греблі в метрах"><div class="limits"><span>0 м</span><span>20 м</span></div><p class="helper">Вартість висоти: <strong class="credit-inline" id="dam-height-credits">0</strong> кредитів · 100 кредитів/м. Висота понад 10 м не збільшує місткість чаші, не затоплює додаткових дерев і не має окремого штрафу, але збільшує витрати й може знизити оцінку.</p></div>
-            <div class="range-card"><div class="label-line"><label class="field-label" for="river-release">Постійний скид у річку</label><details class="field-help"><summary class="hint-toggle cursor-interaction" aria-label="Підказка про постійний скид">?</summary><span class="hint-panel" role="note">Щомісяця нижче греблі в річці має залишатися щонайменше мінімальний місячний притік за рік. Значення менше цього мінімуму вибрати не можна.</span></details><span class="field-value"><span id="river-release-value">0</span> м³/міс.</span></div><div class="release-control"><input id="river-release" type="range" min="0" max="48000" step="1" value="0" aria-label="Постійний місячний скид води в річку"><label class="release-exact-label" for="river-release-exact">Точне значення, м³/міс.<input class="release-exact" id="river-release-exact" type="number" min="0" max="48000" step="1" value="0" aria-label="Точне значення постійного скиду"></label></div><div class="limits"><span id="release-min-label">0 м³</span><span id="release-max-label">48 000 м³</span></div><p class="helper">Вибирайте ціле число; стрілки ←/→ змінюють скид на 1 м³/міс. Дробова частина відкидається. Відхилення скиду до 1 000 м³/міс. не знижує оцінку. Перелив наведено в балансі води для довідки; він не впливає на оцінку.</p></div><div class="range-card"><div class="label-line"><label class="field-label" for="pipe">Внутрішній діаметр труби</label><details class="field-help"><summary class="hint-toggle cursor-interaction" aria-label="Підказка про діаметр труби">?</summary><span class="hint-panel" role="note">Скористайтеся формулою з методики розрахунку: за витратою та допустимою швидкістю потоку визначте площу перерізу, а потім внутрішній діаметр труби.</span></details><span class="field-value"><span id="pipe-value">1</span> мм</span></div><input id="pipe" type="range" min="0" max="1" step="1" value="1" aria-label="Внутрішній діаметр магістральної труби"><div class="limits"><span>0 мм</span><span>Межа шкали: <span id="pipe-max">—</span> мм</span></div><p class="helper">Вартість на 100 м: <strong class="credit-inline" id="pipe-credits">0</strong> кредитів (5 кредитів/мм).</p></div>
+            <div class="range-card"><div class="label-line"><label class="field-label" for="river-release">Постійний скид у річку</label><details class="field-help"><summary class="hint-toggle cursor-interaction" aria-label="Підказка про постійний скид">?</summary><span class="hint-panel" role="note">Мінімальне значення — 0 м³/міс., тож можна помилитися з екологічним скидом. Для навчального орієнтира рекомендований скид не нижчий за притік найпосушливішого місяця; відхилення від безпечного розрахункового значення впливає на бал.</span></details><span class="field-value"><span id="river-release-value">0</span> м³/міс.</span></div><div class="release-control"><input id="river-release" type="range" min="0" max="48000" step="1" value="0" aria-label="Постійний місячний скид води в річку"><label class="release-exact-label" for="river-release-exact">Точне значення, м³/міс.<input class="release-exact" id="river-release-exact" type="number" min="0" max="48000" step="1" value="0" aria-label="Точне значення постійного скиду"></label></div><div class="limits"><span id="release-min-label">0 м³</span><span id="release-max-label">48 000 м³</span></div><p class="helper">Можна ввести ціле значення від 0; стрілки ←/→ змінюють скид на 1 м³/міс. Дробова частина відкидається. Відхилення до 1 000 м³/міс. від безпечного розрахункового скиду не знижує оцінку. Перелив наведено в балансі для довідки; він не впливає на оцінку.</p></div><div class="range-card"><div class="label-line"><label class="field-label" for="pipe">Внутрішній діаметр труби</label><details class="field-help"><summary class="hint-toggle cursor-interaction" aria-label="Підказка про діаметр труби">?</summary><span class="hint-panel" role="note">Скористайтеся формулою з методики розрахунку: за витратою та допустимою швидкістю потоку визначте площу перерізу, а потім внутрішній діаметр труби.</span></details><span class="field-value"><span id="pipe-value">1</span> мм</span></div><input id="pipe" type="range" min="0" max="1" step="1" value="1" aria-label="Внутрішній діаметр магістральної труби"><div class="limits"><span>0 мм</span><span>Межа шкали: <span id="pipe-max">—</span> мм</span></div><p class="helper">Вартість на 100 м: <strong class="credit-inline" id="pipe-credits">0</strong> кредитів (5 кредитів/мм).</p></div>
           </div>
         </section>
         <section class="control-row" aria-label="Насос та енергія">
@@ -439,19 +466,63 @@
       </div>
       <dialog class="student-method-dialog" id="student-method-dialog" aria-labelledby="student-method-title">
         <div class="method-dialog-content"><div class="method-dialog-head"><h2 id="student-method-title">Покрокова методика розрахунку</h2><button class="method-close" id="close-student-method" type="button" aria-label="Закрити методику">Закрити</button></div>
-        <p class="credit-note">Ця методика розрахунку охоплює шість предметів: географію, фізику, біологію, математику, економіку та інформатику.</p>
-        <p class="credit-note"><strong>Коефіцієнт опадів:</strong> від 1 до 2 випадково обирається під час підготовки даних; він однаково змінює кожен місячний притік. Множник у поточному завданні: ×<span id="rain-factor-note">—</span>.</p>
-        <p class="credit-note"><strong>Порядок роботи:</strong> спочатку натисніть «Підготовка симуляції», щоб створити завдання. Потім розрахуйте всі параметри та внесіть значення у відповідні поля на екрані. Після цього натисніть «Запустити симуляцію».</p>
-        <p class="credit-note"><strong>Для демонстрації та тесту:</strong> натисніть «Тест», а потім «Запустити симуляцію». Кнопка «Тест» щоразу завантажує той самий набір параметрів і примусово використовує частину циліндра.</p>
-        <p class="credit-note" id="difficulty-guide"><strong>Середня складність.</strong> Підсумковий бал враховує річний водний баланс без грошових витрат та економічного штрафу.</p>
-        <p class="credit-note"><strong>Орієнтир для крапельного поливу:</strong> добові норми в моделі відповідають спекотному сезону. База для фінікової пальми — 265 л/дерево/добу, приблизно 0,33 від орієнтира 800 л за звичайного поливу. Норми нових видів оцінено пропорційно за відносними коефіцієнтами потреби у воді та відстанню між деревами. Це навчальні оцінки, а не готові агрономічні рекомендації.</p>
+        <p class="credit-note">Оазис — це симуляція інженерного розрахунку системи поливу дерев для вирощування зрошуваного саду в пустелі.</p>
+        <p class="credit-note">Методика розрахунку охоплює шість предметів: географію, фізику, біологію, математику, економіку та інформатику.</p>
+        <p class="credit-note"><strong>Порядок роботи:</strong> спочатку виберіть рівень складності, потім натисніть «Підготовка симуляції», щоб створити завдання. Розрахуйте всі параметри та внесіть значення у відповідні поля на екрані. Після цього натисніть «Запустити симуляцію».</p>
+        <p class="credit-note"><strong>Для демонстрації та тесту:</strong> натисніть «Тест», а потім «Запустити симуляцію». Кнопка «Тест» щоразу завантажує той самий набір параметрів.</p>
+        <p class="credit-note" id="difficulty-guide">Середній варіант. Водний баланс обчислюється послідовно для всіх 12 місяців із перенесенням залишку води. Для цього рівня доступні циліндрична та конусоподібна чаші.</p>
+        <p class="credit-note"><strong>Орієнтир для крапельного поливу:</strong> добові норми в моделі відповідають спекотному сезону. База для фінікової пальми — 265 л/дерево/добу за крапельного поливу, приблизно 0,33 від орієнтира 800 л за звичайного поливу. Норми нових видів оцінено пропорційно за відносними коефіцієнтами потреби у воді та відстанню між деревами. Це навчальні оцінки, а не готові агрономічні рекомендації.</p>
         <ol class="calculation-steps">
-          <li><strong>Розрахуйте посадку.</strong> За квадратної схеми: <span class="formula">Nмісць = ⌊площа (га) × 10 000 ÷ крок²⌋</span>Наприклад, 10 га та крок пальми 10 м: 100 000 ÷ 100 = 1 000 пальм. Це гранична місткість саду; у полі «Посаджено дерев» укажіть власну кількість.</li>
-          <li><strong>Визначте потребу саду у воді.</strong> <span class="formula">Wдень = N × л/дерево/добу ÷ 1 000</span><span class="formula">Wмісяць = Wдень × 30; Wрік = Wмісяць × 12</span>Це модель спекотного сезону: на цьому рівні опади та випаровування не віднімаються.</li>
-          <li><strong>Визначте притік і постійний скид.</strong> Площу, культуру та коефіцієнт опадів випадково задає кнопка підготовки. Кожен місячний притік дорівнює табличному профілю, помноженому на випадковий коефіцієнт. Мінімальний скид Rmin — найменший місячний притік. Для повного поливу та однакового запасу на початку кожного року розрахунковий постійний скид: <span class="formula">R = (Σ притоків за 12 міс. − Wрік) ÷ 12</span>Якщо R нижче Rmin, за такого обов’язкового скиду сад не можна повністю поливати.</li>
-          <li><strong>Врахуйте екологічний резерв чаші.</strong> Це недоторканний залишковий об’єм води, рекомендований для збереження водної екосистеми водосховища. Як навчальний орієнтир прийміть резерв, що дорівнює притоку річки за найпосушливіший місяць: <span class="formula">Sекол = min(притікi)</span>Це спрощене припущення, а не універсальна гідрологічна норма. З екологічного погляду чашу не слід спорожнювати повністю — залишайте цей запас води. Комп’ютерний орієнтир враховує резерв під час добору чаші. Симулятор не обмежує водозабір у проєкті учня: можна помилитися, а фактичний залишок води буде видно у звіті.</li>
-          <li><strong>Розрахуйте сезонний запас води.</strong> Для кожного місяця обчисліть <span class="formula">Δi = притікi − R − Wмісяць; Pk = Δ1 + … + Δk</span>Потрібний запас на 1 січня з урахуванням екологічного резерву: <span class="formula">Sсіч = Sекол + max(0, −min(P0…P12))</span>Необхідна місткість чаші без переливу: <span class="formula">Cпотр = Sекол + max(P0…P12) − min(P0…P12)</span>Комп’ютер переносить Sсіч із залишку за грудень попереднього року.</li>
-          <li><strong>Доберіть форму, довжину та висоту греблі.</strong> Для кожної висоти визначте за позначками на карті довжину затопленого русла, потрібну для сезонного запасу води. Крок довжини в симуляторі — 1 м. Висоту понад 10 м можна вибрати для помилки: місткість чаші не зросте, а вартість збільшиться. Для еліпсоїдної чаші модель — половина еліпсоїда з піввіссю L ÷ 2 уздовж русла та двома поперечними півосями, що дорівнюють ефективній глибині чаші. У кожній картці виберіть формулу об’єму відповідної форми:
+          <li><strong>Розрахуйте посадку.</strong> За квадратної схеми: <span class="formula">Кількість дерев = ⌊площа (га) × 10 000 ÷ крок²⌋</span>
+            <div class="calculation-diagram-row">
+              <svg viewBox="0 0 120 88" role="img" aria-label="Схема ділянки площею 1 гектар: 100 метрів на 100 метрів">
+                <rect x="31" y="18" width="62" height="62" rx="2" fill="#fff" stroke="#347b58" stroke-width="2" />
+                <path d="M31 14v-3M93 14v-3M25 18h-4M25 80h-4M31 12h62M23 18v62" fill="none" stroke="#426c54" stroke-width="1.3" />
+                <path d="M31 12l4-2v4zM93 12l-4-2v4zM23 18l-2 4h4zM23 80l-2-4h4z" fill="#426c54" />
+                <text x="62" y="9" text-anchor="middle" font-size="9" fill="#214b35">100 м</text>
+                <text x="14" y="49" text-anchor="middle" font-size="9" fill="#214b35" transform="rotate(-90 14 49)">100 м</text>
+                <text x="62" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#214b35">1 га</text>
+              </svg>
+              <p>Один гектар — це квадратна ділянка 100 м × 100 м, тобто 10 000 м².</p>
+            </div>
+            <div class="calculation-diagram-row">
+              <svg viewBox="0 0 120 88" role="img" aria-label="Три дерева квадратною схемою з кроком 10 метрів у двох напрямках">
+                <path d="M36 15h48M29 28v39" fill="none" stroke="#426c54" stroke-width="1.4" stroke-dasharray="3 2" />
+                <path d="M36 15l4-2v4zM84 15l-4-2v4zM29 28l-2 4h4zM29 67l-2-4h4z" fill="#426c54" />
+                <text x="60" y="11" text-anchor="middle" font-size="9" fill="#214b35">10 м</text>
+                <text x="17" y="49" text-anchor="middle" font-size="9" fill="#214b35" transform="rotate(-90 17 49)">10 м</text>
+                <g transform="translate(36 28)"><circle cx="0" cy="-5" r="7" fill="#69a968"/><circle cx="-5" cy="-2" r="5" fill="#4f9356"/><circle cx="5" cy="-2" r="5" fill="#78b66c"/><path d="M0 2v8" stroke="#79583b" stroke-width="3"/></g>
+                <g transform="translate(84 28)"><circle cx="0" cy="-5" r="7" fill="#69a968"/><circle cx="-5" cy="-2" r="5" fill="#4f9356"/><circle cx="5" cy="-2" r="5" fill="#78b66c"/><path d="M0 2v8" stroke="#79583b" stroke-width="3"/></g>
+                <g transform="translate(36 67)"><circle cx="0" cy="-5" r="7" fill="#69a968"/><circle cx="-5" cy="-2" r="5" fill="#4f9356"/><circle cx="5" cy="-2" r="5" fill="#78b66c"/><path d="M0 2v8" stroke="#79583b" stroke-width="3"/></g>
+              </svg>
+              <p>За кроку 10 м між деревами в рядку та 10 м між рядами на одне дерево припадає 10 м × 10 м = 100 м².</p>
+            </div>
+            <p class="calculation-example"><strong>Приклад на тестових даних:</strong> площа саду — 10 га, фінікові пальми, крок садіння — 10 м. <span class="formula">10 га × 10 000 м²/га ÷ (10 м × 10 м) = 1 000 пальм</span>Це гранична місткість саду. У тесті в полі <button class="guide-field-link" id="guide-tree-count-link" type="button">«Посаджено дерев на 10 га»</button> уже вказано 1 000. Натисніть на цю назву, щоб перейти до поля й змінити число. Якщо посадити більше за розрахункову місткість, надлишкові дерева загинуть через загущення посадки, навіть якщо води достатньо.</p>
+          </li>
+          <li><strong>Визначте потребу саду у воді.</strong> Спочатку знайдемо добову потребу. У тесті — 1 000 пальм, для кожної модель задає 265 л крапельного поливу на добу. <span class="formula">Wдень = 1 000 × 265 л ÷ 1 000 л/м³ = 265 м³/добу</span>Тут ділимо на 1 000, бо <strong>1 м³ = 1 000 л</strong> (м² — це одиниця площі, а не об’єму). <span data-guide-variant="easy">Для одного розрахункового місяця беремо 30 днів: <span class="formula">Wмісяць = 265 × 30 = 7 950 м³/місяць = 7 950 000 л/місяць</span>На легкому рівні симуляція розраховує лише один вибраний місяць; у тесті це найпосушливіший місяць — серпень.</span><span data-guide-variant="complex">Рахуємо 30 днів у місяці, а потім 12 місяців у році: <span class="formula">Wмісяць = 265 × 30 = 7 950 м³/місяць = 7 950 000 л/місяць</span><span class="formula">Wрік = 7 950 × 12 = 95 400 м³/рік</span>Отже, 265 000 — це літри, потрібні саду за добу, а не за місяць: 265 000 л/добу = 265 м³/добу. Це модель спекотного сезону: опади та випаровування не віднімаються.</span></li>
+          <li><strong>Визначте притік і постійний скид.</strong><span data-guide-variant="easy">У легкому варіанті рахуємо один місяць. Для тесту беремо найпосушливіший місяць модельного року — серпень: <span class="formula">притік = 4 000 м³</span>За умовою легкого прикладу еталонний скид дорівнює притоку: <span class="formula">R = 4 000 м³/місяць</span>Поле учня дозволяє ввести значення від 0 м³/місяць, тому можна помилитися з потрібним скидом. Окремо підсумовувати притоки за рік не потрібно.</span><div data-guide-variant="complex"><p class="credit-note" id="difficulty-rain-note"><strong>Коефіцієнт опадів:</strong> від 1 до 2 випадково обирається під час підготовки даних; він однаково змінює кожен місячний притік. Множник у поточному завданні: ×<span id="rain-factor-note">—</span>.</p>Для тестового прикладу беремо середній рівень складності й множник ×1,0. Притоки за січень—грудень: <span class="formula">48 000, 43 000, 38 000, 27 000, 21 000, 16 000, 5 000, 4 000, 6 000, 13 000, 21 000, 48 000 м³</span>Додаємо їх: <span class="formula">Σ притоків = 290 000 м³/рік</span>Віднімаємо річну потребу саду й ділимо решту порівну на 12 місяців: <span class="formula">R = (290 000 − 95 400) ÷ 12 = 16 216,7 м³/місяць</span>У полі вводиться ціле число, тому для ручного прикладу беремо 16 216 м³/місяць — округлюємо вниз, щоб не завищити скид; різниця за рік становить лише 8 м³. Найменший притік — 4 000 м³ у серпні, тож <span class="formula">Rmin = 4 000 м³/місяць</span>. Поле учня дозволяє вводити скид від 0 м³/місяць; відхилення від безпечного розрахункового значення впливає на оцінку. Розрахований скид перевищує Rmin, тому розрахункового притоку достатньо і для поливу, і для цього скиду.</div></li>
+          <li data-guide-variant="complex"><strong>Врахуйте екологічний резерв чаші.</strong> Це недоторканний залишковий об’єм води, рекомендований для збереження водної екосистеми водосховища. Як навчальний орієнтир прийміть резерв, що дорівнює притоку річки за найпосушливіший місяць: <span class="formula">Sекол = min(притікi) = 4 000 м³</span>Тобто в нашому тесті залишаємо в чаші щонайменше обсяг найменшого місячного притоку — 4 000 м³. Це спрощене припущення, а не універсальна гідрологічна норма. Комп’ютерний орієнтир враховує резерв під час добору чаші. Симулятор не обмежує водозабір у проєкті учня: можна помилитися, а фактичний залишок води буде видно у звіті.</li>
+          <li data-guide-variant="complex"><strong>Розрахуйте сезонний запас води.</strong> Для кожного місяця від притоку віднімаємо постійний скид 16 216,7 м³ і полив 7 950 м³. Отримуємо щомісячну зміну запасу: <span class="formula">Δ: +23 833, +18 833, +13 833, +2 833, −3 167, −8 167, −19 167, −20 167, −18 167, −11 167, −3 167, +23 833 м³</span>Додаємо зміни послідовно від січня — так знаходимо накопичений запас P: <span class="formula">P: +23 833, +42 667, +56 500, +59 333, +56 167, +48 000, +28 833, +8 667, −9 500, −20 667, −23 833, 0 м³</span>Найбільший сезонний запас — 59 333 м³, а найбільший дефіцит до початкового запасу — 23 833 м³. Додаємо екологічні 4 000 м³: <span class="formula">Sсіч = 4 000 + 23 833 = 27 833 м³</span>Щоб умістити весь сезонний розмах, потрібна чаша: <span class="formula">Cпотр = 4 000 + 59 333 − (−23 833) = 87 166 м³</span>У комп’ютерному розрахунку залишок із кінця грудня переноситься на наступне 1 січня.</li>
+          <li><strong>Доберіть форму, довжину та висоту греблі.</strong> Доступні форми залежать від рівня: легкий — циліндрична чаша; середній — циліндрична або конусоподібна; складний — усі три форми. Крок довжини в симуляторі — 1 м. Позначення: h — глибина води в чаші, яку модель прирівнює до висоти греблі; h* = min(h, 10 м) — ефективна глибина (після 10 м місткість вже не зростає); L — довжина затопленої ділянки русла від водоспаду до греблі.
+            <div class="calculation-diagram-row basin-diagram-row">
+              <svg class="basin-sketch" viewBox="0 0 360 180" role="img" aria-label="Циліндрична чаша лежить уздовж русла: вода займає нижню півкруглу частину, L — довжина, h — глибина води, що дорівнює висоті греблі">
+                <defs><linearGradient id="basin-water-gradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8bc8e8"/><stop offset="1" stop-color="#4a9ac5"/></linearGradient></defs>
+                <path d="M68 56 L238 35 M132 56 L302 35 M100 137 L270 116" fill="none" stroke="#28658a" stroke-width="3" stroke-linecap="round"/>
+                <path d="M68 56 C71 101 91 132 100 137 C109 132 129 101 132 56 Z" fill="url(#basin-water-gradient)" stroke="#28658a" stroke-width="2.5"/>
+                <path d="M238 35 C241 80 261 111 270 116 C279 111 299 80 302 35 Z" fill="url(#basin-water-gradient)" stroke="#28658a" stroke-width="2.5"/>
+                <path d="M68 56 L238 35 M132 56 L302 35 M100 137 L270 116" fill="none" stroke="#28658a" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M68 23 L238 2 M68 18 L68 30 M238 0 L238 12" fill="none" stroke="#385d73" stroke-width="1.8"/>
+                <path d="M68 23 L76 19 L75 27 Z M238 2 L230 6 L231 -2 Z" fill="#385d73"/>
+                <text x="153" y="17" text-anchor="middle" font-size="17" font-weight="700" fill="#214b35">L</text>
+                <path d="M48 56 L48 137 M42 56 L54 56 M42 137 L54 137" fill="none" stroke="#385d73" stroke-width="1.8"/>
+                <path d="M48 56 L44 64 L52 64 Z M48 137 L44 129 L52 129 Z" fill="#385d73"/>
+                <text x="31" y="101" text-anchor="middle" font-size="17" font-weight="700" fill="#214b35">h</text>
+                <text x="185" y="162" text-anchor="middle" font-size="12" fill="#385d73">Поперечний переріз — півколо; вода показана в нижній частині</text>
+              </svg>
+              <p>Циліндрична чаша лежить уздовж русла: <strong>L</strong> — її довжина, а <strong>h</strong> — глибина води в поперечному півкруглому перерізі, яка в моделі дорівнює висоті дамби.</p>
+            </div>
+            <p class="credit-note" data-guide-variant="easy"><strong>Легкий рівень:</strong> використовується лише циліндрична чаша. Її об’єм: <span class="formula">V = (π × h*² ÷ 2) × L</span>За h = 10 м на кожен метр довжини припадає <span class="formula">50π ≈ 157,08 м³</span>. У тесті на початку місяця чаша повна, а за місяць саду потрібно 7 950 м³. У місячному балансі притік 4 000 м³ і скид 4 000 м³ взаємно компенсуються, тож їхній чистий внесок у запас дорівнює нулю. Оскільки весь притік скидається в річку, він не дає води для поливу; полив забезпечує запас, накопичений у повній чаші до початку місяця. Отже, початкова місткість має покривати потребу в поливі: <span class="formula">Vпотр = 7 950 м³</span>Мінімальна довжина циліндричної чаші: <span class="formula">Lmin = ⌈7 950 ÷ 157,08⌉ = 51 м</span>Місткість повної чаші: <span class="formula">V = 50π × 51 ≈ 8 011 м³</span>Перевірка балансу: <span class="formula">8 011 + 4 000 − 7 950 − 4 000 ≈ 61 м³</span>Наприкінці місяця в чаші залишається приблизно 61 м³, а у річку справді скинуто 4 000 м³. Чаша затоплює ⌊2 × 51 ÷ 10⌋ = 10 пальм. Це стільки ж, скільки затоплює комп’ютерна оптимальна конфігурація, тому ці 10 пальм не віднімаються від урожаю: заліковими залишаються всі 1 000 дерев. Віднімається лише затоплення понад комп’ютерний оптимум. У легкому варіанті сезонний запас та окремий екологічний резерв не розраховуються.</p>
+            <div data-guide-variant="complex">Для кожної висоти визначте за позначками на карті довжину затопленого русла, потрібну для сезонного запасу води. У кожній картці виберіть правильну формулу об’єму відповідної форми. Для еліпсоїдної чаші модель — половина еліпсоїда з піввіссю L ÷ 2 уздовж русла та двома поперечними півосями h*.
             <p class="credit-note"><strong>Позначення:</strong> h — висота греблі, яку в цій моделі вважаємо глибиною чаші; h* — ефективна глибина, що використовується в об’ємі (понад 10 м вона не зростає); L — довжина затопленої ділянки русла від водоспаду до греблі.</p>
             <div class="basin-formulas">
               <div class="basin-formula">
@@ -467,15 +538,18 @@
                 <div class="help-quiz method-quiz" data-basin-shape="ellipsoid"><p class="quiz-question">Півосі половини еліпсоїда дорівнюють L ÷ 2, h* і h*. Яка формула об’єму правильна?</p><div class="quiz-options" role="group" aria-label="Чотири варіанти формули об’єму еліпсоїдної чаші"><button type="button" class="quiz-option cursor-interaction" data-answer-label="V = π × L × h*²">V = π × L × h*²</button><button type="button" class="quiz-option cursor-interaction" data-answer-label="V = (2 × π × L × h*²) ÷ 3">V = (2 × π × L × h*²) ÷ 3</button><button type="button" class="quiz-option cursor-interaction" data-correct="true" data-answer-label="V = (π × L × h*²) ÷ 3">V = (π × L × h*²) ÷ 3</button><button type="button" class="quiz-option cursor-interaction" data-answer-label="V = (π × L × h*²) ÷ 2">V = (π × L × h*²) ÷ 2</button></div><p class="quiz-feedback" role="status" aria-live="polite" hidden></p></div>
               </div>
             </div>
-            Якщо Lmin ≤ 2 000 м, перевірте вартість <span class="formula">Кгреблі = L × 1 + h × 100 кредитів</span>Порівняйте варіанти: комп’ютер спочатку зберігає найбільший урожай, а серед варіантів з однаковим урожаєм обирає дешевшу греблю; за однакової вартості надає перевагу варіанту з меншою площею затоплення дерев. Якщо жодна чаша не вміщує Cпотр, режим без переливу неможливий у межах ігрової довжини.</li>
+            <p class="calculation-example"><strong>Продовжуємо тестовий приклад.</strong> На середньому рівні в тесті вибрана циліндрична чаша. За h = 10 м маємо h* = 10 м; на кожен метр довжини припадає <span class="formula">π × 10² ÷ 2 = 50π ≈ 157,08 м³</span>Потрібна довжина: <span class="formula">Lmin = 87 166 ÷ 157,08 ≈ 554,9 м</span>Округлюємо вгору — 555 м. Місткість: <span class="formula">V = 50π × 555 ≈ 87 179 м³</span>За правилом моделі чаша завдовжки 555 м затоплює ⌊2 × 555 ÷ 10⌋ = 111 пальм. Це відповідає затопленню комп’ютерного оптимуму, тому базові 111 пальм не віднімаються від залікового врожаю. Для порівняння, за h = 9 м знадобилося б 686 м і було б затоплено 137 пальм — на 26 понад оптимум; саме це перевищення віднімається. Вища чаша коротша й затоплює менше дерев; кредитна вартість залежить від обох величин.</p>
+            </div>
+            <p class="credit-note" data-guide-variant="hard">Лише на складному рівні кредитна вартість впливає на оцінку. Формула: <span class="formula">Кгреблі = L × 1 + h × 100 кредитів</span>Для тестового варіанта h = 10 м: 555 + 10 × 100 = 1 555 кредитів; за h = 9 м: 686 + 9 × 100 = 1 586 кредитів. Тож вищий варіант у цьому прикладі коротший, затоплює менше дерев і навіть має меншу сумарну вартість. Якщо жодна чаша не вміщує Cпотр, режим без переливу неможливий у межах ігрової довжини.</p></li>
           <li><strong>Розрахуйте насос і магістральну трубу.</strong> У комп’ютерному варіанті насос працює 24 години на добу з акумулятором. <span class="formula">Pнасоса ≈ Qнасоса × 0,0908 (кВт); 1 кВт ≈ 11 013 л/год</span><strong>Wдень</strong> — загальний об’єм води, потрібний саду за добу, у м³. Обчисліть його за кількістю дерев і добовою нормою на одне дерево: <span class="formula">Wдень = кількість дерев × л/дерево/добу ÷ 1 000</span>Для труби використовуйте Q у м³/с і швидкість v = 1,5 м/с. Щоб знайти Q, поділіть добовий об’єм Wдень на кількість годин роботи насоса за день, помножену на 3 600 секунд за годину: <span class="formula">Q = Wдень ÷ (години роботи насоса за день × 3 600)</span>Так добовий об’єм переводиться у витрату за секунду; з акумулятором насос може працювати 24 години, без нього — 12 годин удень. Формулу діаметра та докладне пояснення знайдете у картці:
-            <div class="help-quiz method-quiz"><p class="quiz-question">Як знайти внутрішній діаметр D труби за витратою Q і швидкістю потоку v?</p><div class="quiz-options" role="group" aria-label="Чотири варіанти формули діаметра труби"><button type="button" class="quiz-option cursor-interaction" data-answer-label="D = Q ÷ v">D = Q ÷ v</button><button type="button" class="quiz-option cursor-interaction" data-correct="true" data-answer-label="D = 2 × √(Q ÷ (π × v))">D = 2 × √(Q ÷ (π × v))</button><button type="button" class="quiz-option cursor-interaction" data-answer-label="D = π × Q ÷ v">D = π × Q ÷ v</button><button type="button" class="quiz-option cursor-interaction" data-answer-label="D = √(π × v ÷ Q)">D = √(π × v ÷ Q)</button></div><p class="quiz-feedback" role="status" aria-live="polite" hidden></p></div>
-          Спочатку насос забирає min(запас у чаші + місячний притік, межа обладнання), де межа обладнання — менше зі значень продуктивності насоса та пропускної здатності труби. Потім фактичний скид нижче греблі дорівнює min(залишок води після поливу, заданий скид). Частка потреби живих дерев, покрита поливом, визначає їхнє виживання; за нестачі води кількість дерев зменшується пропорційно, а подальша потреба рахується за тими, що вижили.</li>
-          <li><strong>Доберіть сонячні панелі й акумулятор.</strong> Укажіть потужність панелей і ємність акумулятора. День і ніч у моделі тривають по 12 годин; перевірте, як вибрані значення впливають на полив і результат річної симуляції.</li>
-          <li><strong>Перевірте результат симуляції.</strong> Перегляньте водний баланс, залишок води, кількість живих дерев та підсумкові бали. Склад балів залежить від обраного рівня складності.</li>
+            <div class="help-quiz method-quiz" data-guide-variant="complex"><p class="quiz-question">Як знайти внутрішній діаметр D труби за витратою Q і швидкістю потоку v?</p><div class="quiz-options" role="group" aria-label="Чотири варіанти формули діаметра труби"><button type="button" class="quiz-option cursor-interaction" data-answer-label="D = Q ÷ v">D = Q ÷ v</button><button type="button" class="quiz-option cursor-interaction" data-correct="true" data-answer-label="D = 2 × √(Q ÷ (π × v))">D = 2 × √(Q ÷ (π × v))</button><button type="button" class="quiz-option cursor-interaction" data-answer-label="D = π × Q ÷ v">D = π × Q ÷ v</button><button type="button" class="quiz-option cursor-interaction" data-answer-label="D = √(π × v ÷ Q)">D = √(π × v ÷ Q)</button></div><p class="quiz-feedback" role="status" aria-live="polite" hidden></p></div>
+            <p class="calculation-example"><strong>Продовжуємо тестовий приклад.</strong> Насос працює з акумулятором до 24 годин на добу. Добову потребу 265 м³ переводимо в секунди: <span class="formula">Q = 265 ÷ (24 × 3 600) = 0,00307 м³/с</span>За швидкості води 1,5 м/с діаметр труби: <span class="formula">D = 2 × √(Q ÷ (π × 1,5)) ≈ 0,051 м = 51 мм</span>Округлюємо вгору — потрібна труба щонайменше 52 мм. Для насоса спочатку переводимо добову подачу в годинну: 265 ÷ 24 = 11,04 м³/год. За модельного енергетичного коефіцієнта 0,0908 кВт·год/м³ потрібно <span class="formula">11,04 × 0,0908 ≈ 1,003 кВт</span>Тому беремо наступний крок регулятора — 1,1 кВт. Ці значення трохи перевищують розрахункову потребу, щоб обладнання мало достатню продуктивність.</p>
+            Спочатку насос забирає min(запас у чаші + місячний притік, межа обладнання), де межа обладнання — менше зі значень продуктивності насоса та пропускної здатності труби. Потім фактичний скид нижче греблі дорівнює min(залишок води після поливу, заданий скид). Частка потреби живих дерев, покрита поливом, визначає їхнє виживання; за нестачі води кількість дерев зменшується пропорційно, а подальша потреба рахується за тими, що вижили.</li>
+          <li><strong>Доберіть сонячні панелі й акумулятор.</strong> Укажіть потужність панелей і ємність акумулятора. День і ніч у моделі тривають по 12 годин; перевірте, як вибрані значення впливають на полив і результат річної симуляції.<p class="calculation-example"><strong>Продовжуємо тестовий приклад.</strong> Для нічної роботи панелей має вистачати і на насос удень, і на заряджання акумулятора. У тесті потужність панелей — удвічі більша за насос: <span class="formula">2 × 1,1 = 2,2 кВт</span>Акумулятор має живити насос 12 годин: <span class="formula">1,1 кВт × 12 год = 13,2 кВт·год</span>Регулятор задає ємність кроками по 0,5 кВт·год, тому тест округлює її вгору до 13,5 кВт·год.</p></li>
+          <li><strong>Перевірте результат симуляції.</strong> Перегляньте водний баланс, залишок води, кількість живих дерев та підсумкові бали. Склад балів залежить від обраного рівня складності.<p class="calculation-example"><strong>Що очікувати від тестового прикладу.</strong> За розрахункової подачі води всі 1 000 пальм отримують потрібний полив. У середньому/складному тесті чаша затоплює 111 дерев — рівно стільки, скільки передбачає комп’ютерний оптимум. Тому всі 1 000 дерев залишаються заліковими й тест дає 12 балів за відповідності інших параметрів оптимуму. На легкому рівні тест показує найпосушливіший місяць — серпень: притік і скид становлять по 4 000 м³, чаша вміщує близько 8 011 м³, а після поливу в ній залишається близько 61 м³. Чаша затоплює 10 пальм — стільки ж, скільки оптимальна конфігурація для цього місячного балансу, тому заліковими залишаються всі 1 000 дерев і результат становить 12 із 12. У будь-якому рівні віднімаються лише дерева, затоплені понад комп’ютерний оптимум. У звіті окремо перевірте втрати від нестачі води, затоплені дерева, перевищення оптимуму, перелив і залишок у чаші. Витрати на обладнання на легкому рівні не знижують бал.</p></li>
         </ol>
-        <p class="credit-note"><strong>Контрольний приклад:</strong> 10 га фінікових пальм із кроком 10 м — 1 000 дерев; крапельний полив — 265 м³/добу, 7 950 м³/місяць і 95 400 м³/рік. Варіант комп’ютера з екологічним резервом: гребля 560 м × 10 м, насос 1,1 кВт, труба 53 мм, панелі 2,2 кВт, акумулятор 13,5 кВт·год.</p>
-        <section class="credit-guide" aria-labelledby="credit-guide-title">
+        <p class="credit-note"><strong>Контрольний приклад для середнього тесту:</strong> 10 га фінікових пальм із кроком 10 м — 1 000 дерев; крапельний полив — 265 м³/добу, 7 950 м³/місяць і 95 400 м³/рік. Розрахунок сезонної місткості: близько 87 166 м³; циліндрична чаша завдовжки 555 м і заввишки 10 м вміщує близько 87 179 м³. Орієнтир обладнання: насос 1,1 кВт, труба 52 мм, панелі 2,2 кВт, акумулятор 13,5 кВт·год. Це приклад для пояснення математики; значення в полях тесту можуть округлюватися до кроку відповідного регулятора.</p>
+        <section class="credit-guide" data-guide-variant="complex" aria-labelledby="credit-guide-title">
         <h3 class="credit-heading" id="credit-guide-title">Запропонована система кредитів та оцінювання</h3>
         <div class="compare-wrap"><table class="profile-table">
           <thead><tr><th>Стаття</th><th>Умовна вартість</th><th>Бали</th></tr></thead>
@@ -546,6 +620,7 @@
       };
       const baseInflow = [48000, 43000, 38000, 27000, 21000, 16000, 5000, 4000, 6000, 13000, 21000, 48000];
       let inflow = baseInflow.slice();
+      let lowDifficultyMonthIndex = 0;
       let minimumMonthlyInflow = Math.min(...inflow);
       const demandFactor = Array(12).fill(1);
       const days = Array(12).fill(30);
@@ -587,6 +662,8 @@
       const fmt = (n, d = 0) => new Intl.NumberFormat(window.OCEANUA_OASIS_LANGUAGE === 'en' ? 'en-US' : 'uk-UA', { maximumFractionDigits: d, minimumFractionDigits: d }).format(n);
       const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
       const basinShapeLabel = (shape) => ({ cylinder: 'Циліндрична', cone: 'Конусоподібна', ellipsoid: 'Еліпсоїдна' }[shape] || 'Циліндрична');
+      const basinShapesByDifficulty = { low: ['cylinder'], medium: ['cylinder', 'cone'], high: ['cylinder', 'cone', 'ellipsoid'] };
+      const basinShapesForDifficulty = (difficulty = difficultyControl.value) => basinShapesByDifficulty[difficulty] || basinShapesByDifficulty.medium;
       const largestSafeReleaseInteger = (value) => Math.floor(value + 1e-9);
       const maximumReservoirCapacityHeight = 10;
       const damReservoirCapacity = (height, length, basinShape = 'cylinder') => {
@@ -612,7 +689,7 @@
       }
       function assignRandomScenario() {
         const cropKeys = Object.keys(crops);
-        const basinShapes = ['cylinder', 'cone', 'ellipsoid'];
+        const basinShapes = basinShapesForDifficulty();
         let assignment;
         do {
           assignment = {
@@ -690,7 +767,7 @@
           ? 'Симуляцію використано · підготуйте нове випадкове завдання'
           : prepared
           ? difficultyControl.value === 'low'
-            ? 'Дані готові · однаковий притік · 12 місяців'
+          ? 'Дані готові · один місяць · ' + months[lowDifficultyMonthIndex].toLowerCase()
             : (planted > 0 ? 'Дані готові · на початок року ' + fmt(planted) + ' дерев · 12 місяців' : 'Дані готові · очікує запуску · 12 місяців')
           : 'Натисніть «Підготовка симуляції», щоб отримати завдання';
         updateMonthInflows();
@@ -719,6 +796,8 @@
         $('#pipe-value').textContent = fmt(Number(controls.pipe.value));
       }
       function renderInputs() {
+        const rawTreeCount = controls.treeCount.value.trim();
+        controls.treeCount.classList.toggle('needs-tree-count', !/^[0-9]+$/.test(rawTreeCount));
         const st = getState();
         updateDifficultyUI();
         const costs = st.difficulty === 'high' ? projectCredits(st) : null;
@@ -767,8 +846,9 @@
         applyingSaved = true;
         if (['low', 'medium', 'high'].includes(state.difficulty)) difficultyControl.value = state.difficulty;
         if (state.crop && crops[state.crop]) controls.crop.value = state.crop;
+        const availableBasinShapes = basinShapesForDifficulty();
         if (computerTestMode) controls.basinShape.value = 'cylinder';
-        else if (['cylinder', 'cone', 'ellipsoid'].includes(state.basinShape)) controls.basinShape.value = state.basinShape;
+        else controls.basinShape.value = availableBasinShapes.includes(state.basinShape) ? state.basinShape : availableBasinShapes[0];
         if (Number.isSafeInteger(state.treeCount) && state.treeCount >= 0) controls.treeCount.value = String(state.treeCount);
         if (Number.isFinite(state.area)) controls.area.value = String(clamp(Math.round(state.area), 1, 10));
         if (Number.isFinite(state.rainMultiplier)) controls.rainMultiplier.value = String(clamp(Math.round(state.rainMultiplier * 10) / 10, 1, 2));
@@ -786,22 +866,35 @@
       function updateDifficultyUI() {
         const difficulty = difficultyControl.value;
         const low = difficulty === 'low';
+        const availableBasinShapes = basinShapesForDifficulty(difficulty);
+        root.querySelectorAll('[data-guide-variant]').forEach((node) => {
+          const variant = node.dataset.guideVariant;
+          node.hidden = variant === 'easy' ? !low : variant === 'complex' ? low : variant === 'hard' ? difficulty !== 'high' : false;
+        });
+        if (!availableBasinShapes.includes(controls.basinShape.value)) controls.basinShape.value = availableBasinShapes[0];
+        root.querySelectorAll('.basin-formula').forEach((formulaCard) => {
+          const shape = formulaCard.querySelector('.method-quiz')?.dataset.basinShape;
+          formulaCard.hidden = !availableBasinShapes.includes(shape);
+        });
         root.dataset.difficulty = difficulty;
-        $('#timeline-title-text').textContent = low ? 'Баланс води за 12 місяців' : 'Річне моделювання росту саду';
-        $('#results-title').textContent = 'Підсумок року';
+        $('#timeline-title-text').textContent = low ? 'Баланс води за один місяць' : 'Річне моделювання росту саду';
+        $('#results-title').textContent = low ? 'Підсумок місяця' : 'Підсумок року';
+        $('#difficulty-rain-note').hidden = low;
         $('#difficulty-guide').textContent = difficulty === 'low'
-          ? 'Легкий варіант. Випадковий місячний притік із діапазону від січня до грудня однаковий упродовж усіх 12 місяців; залишок води переноситься далі, а на початку першого місяця чаша повна. Наприкінці року затоплені чашею дерева показуються окремо й віднімаються від залікового врожаю. Грошових штрафів немає.'
+          ? 'Легкий варіант. Симуляція рахує один місяць. У тесті це найпосушливіший місяць модельного року — серпень із притоком 4 000 м³. На початок місяця чаша повна. Наприкінці місяця затоплені чашею дерева показуються окремо; необхідні для комп’ютерного оптимуму затоплені дерева не віднімаються від залікового врожаю, віднімається лише перевищення над оптимумом. Сезонний запас, екологічний резерв і грошові штрафи не розраховуються. Форма чаші: лише циліндрична.'
           : difficulty === 'high'
-            ? 'Складний варіант. Повторюється повний водний баланс за 12 місяців; у кінці затоплені чашею дерева показуються окремо, віднімаються від залікового врожаю й знижують бал. Також оцінюються місткість, обладнання та скид у річку. Додатково підсумовуються кредити за греблю, насос, трубу, панелі, акумулятор і саджанці; перевитрата проти комп’ютерного орієнтира зменшує бал.'
-            : 'Середній варіант. Водний баланс обчислюється послідовно для всіх 12 місяців із перенесенням залишку води. У помісячному підрахунку дерева в зоні чаші не зникають; наприкінці вони показуються окремо, віднімаються від залікового врожаю й знижують бал. Оцінюються також місткість, обладнання та скид у річку. Грошові витрати й економічний штраф не рахуються.';
+            ? 'Складний варіант. Повторюється повний водний баланс за 12 місяців; затоплені чашею дерева показуються окремо, але від залікового врожаю віднімається лише їх кількість понад комп’ютерний оптимум. Також оцінюються місткість, обладнання та скид у річку. Додатково підсумовуються кредити за греблю, насос, трубу, панелі, акумулятор і саджанці; перевитрата проти комп’ютерного орієнтира зменшує бал. Форма чаші випадково обирається з трьох: циліндрична, конусоподібна або еліпсоїдна.'
+            : 'Середній варіант. Водний баланс обчислюється послідовно для всіх 12 місяців із перенесенням залишку води. Дерева в зоні чаші не зникають у помісячному підрахунку; наприкінці вони показуються окремо, а від залікового врожаю віднімається лише затоплення понад комп’ютерний оптимум. Оцінюються також місткість, обладнання та скид у річку. Грошові витрати й економічний штраф не рахуються. Форма чаші випадково обирається між циліндричною та конусоподібною.';
         $('#quick-results').setAttribute('data-tooltip', low
-          ? 'У кінці затоплені чашею дерева буде показано окремо й віднято від залікового врожаю.'
+          ? 'Оцінка враховує втрати від нестачі води й лише дерева, затоплені понад комп’ютерний оптимум.'
           : difficulty === 'high'
             ? 'Оцінка враховує водний баланс і економічний штраф за перевитрату кредитів.'
             : 'Оцінка враховує річний водний баланс без грошових витрат і економічного штрафу.');
       }
       function updateMonthInflows() {
         root.querySelectorAll('.month').forEach((cell, i) => {
+          cell.hidden = false;
+          cell.classList.toggle('low-selected', difficultyControl.value === 'low' && i === lowDifficultyMonthIndex);
           const inflowLabel = cell.querySelector('.month-inflow');
           if (inflowLabel) inflowLabel.textContent = prepared ? 'Притік: ' + fmt(inflow[i]) + ' м³' : 'Притік: —';
         });
@@ -889,11 +982,8 @@
         simulationConsumed = false;
         const multiplier = Number(controls.rainMultiplier.value) || 1;
         if (difficultyControl.value === 'low') {
-          const selectedInflow = computerTestMode
-            ? baseInflow[0]
-            : baseInflow[Math.floor(Math.random() * baseInflow.length)];
-          const lowMonthlyInflow = Math.round(selectedInflow * multiplier);
-          inflow = Array(months.length).fill(lowMonthlyInflow);
+          lowDifficultyMonthIndex = baseInflow.indexOf(Math.min(...baseInflow));
+          inflow = baseInflow.map((value) => Math.round(value * multiplier));
         } else {
           inflow = baseInflow.map((value) => Math.round(value * multiplier));
         }
@@ -902,14 +992,14 @@
           : inflow));
         minimumMonthlyInflow = minimumRelease;
         const maximumRelease = Math.max(48000, Math.ceil(Math.max(...inflow) / 1000) * 1000);
-        controls.release.min = String(minimumRelease);
+        controls.release.min = '0';
         controls.release.max = String(maximumRelease);
-        controls.releaseExact.min = String(minimumRelease);
+        controls.releaseExact.min = '0';
         controls.releaseExact.max = String(maximumRelease);
-        if (Number(controls.release.value) < minimumRelease || Number(controls.release.value) > maximumRelease) {
-          controls.release.value = String(clamp(Number(controls.release.value) || minimumRelease, minimumRelease, maximumRelease));
+        if (Number(controls.release.value) < 0 || Number(controls.release.value) > maximumRelease) {
+          controls.release.value = String(clamp(Number(controls.release.value) || 0, 0, maximumRelease));
         }
-        $('#release-min-label').textContent = fmt(minimumRelease) + ' м³';
+        $('#release-min-label').textContent = '0 м³';
         $('#release-max-label').textContent = fmt(maximumRelease) + ' м³';
         if (difficultyControl.value !== 'low') {
           const referenceBase = Object.assign({}, getState(), { treeCount: theoreticalTrees(), release: minimumRelease, mode: 'battery' });
@@ -929,7 +1019,7 @@
         updateMonthInflows();
         updateAll();
         $('#prepare-status').textContent = difficultyControl.value === 'low'
-          ? (computerTestMode ? 'Комп’ютерні дані тесту готові. ' : 'Дані готові: ') + 'однаковий притік ' + fmt(inflow[0]) + ' м³/міс. упродовж 12 місяців · ' + fmt(areaHectares()) + ' га · ' + cropData().label + (computerTestMode ? '.' : ' · початкова чаша повна.')
+          ? (computerTestMode ? 'Комп’ютерні дані тесту готові. ' : 'Дані готові: ') + months[lowDifficultyMonthIndex] + ' · притік ' + fmt(inflow[lowDifficultyMonthIndex]) + ' м³ за один місяць · ' + fmt(areaHectares()) + ' га · ' + cropData().label + (computerTestMode ? '.' : ' · початкова чаша повна.')
           : (computerTestMode ? 'Комп’ютерні дані тесту готові. ' : 'Дані готові: ') + fmt(areaHectares()) + ' га · ' + cropData().label + ' · опади ×' + fmt(multiplier, 1) + '. Залишок за грудень оптимального розрахунку, перенесений на 1 січня: ' + fmt(preparedReference.initialStorage) + ' м³.' + (computerTestMode ? ' Можна змінити параметри й натиснути «Запустити симуляцію».' : '');
         updateSimulationAction();
         saveState();
@@ -1190,14 +1280,21 @@
       function calculateCreditScore(st, student, benchmark, optimum, safeRelease) {
         const emptyCost = { damLength: 0, damHeight: 0, dam: 0, pump: 0, pipe: 0, solar: 0, battery: 0, seedlings: 0, total: 0 };
         if (st.difficulty === 'low') {
-          const scoreableTrees = Math.max(0, student.final - student.inBasin);
-          const survivalRatio = student.total > 0 ? clamp(scoreableTrees / student.total, 0, 1) : 0;
+          const month = student.months[0];
+          const neededStartingStorage = Math.max(0, (month?.need || 0) + st.release - (month?.inflow || 0));
+          const optimalLength = Math.ceil(neededStartingStorage / (Math.PI * maximumReservoirCapacityHeight * maximumReservoirCapacityHeight / 2) - 1e-9);
+          const benchmarkTrees = Math.max(0, benchmark?.treeCount ?? optimum?.total ?? optimum?.final ?? 0);
+          const benchmarkScoreableTrees = Math.max(0, optimum?.final ?? optimum?.total ?? benchmarkTrees);
+          const necessaryFlooded = Math.min(student.total, optimum?.inBasin ?? Math.floor((2 * optimalLength) / cropData(st).spacing));
+          const extraFlooded = Math.max(0, student.inBasin - necessaryFlooded);
+          const scoreableTrees = Math.max(0, student.final - extraFlooded);
+          const survivalRatio = benchmarkScoreableTrees > 0 ? clamp(scoreableTrees / benchmarkScoreableTrees, 0, 1) : 0;
           const points = 12 * survivalRatio;
           return {
             difficulty: st.difficulty, studentCost: emptyCost, benchmarkCost: emptyCost,
-            benchmarkTrees: student.total, benchmarkScoreableTrees: student.total, scoreableTrees, grownTrees: student.final, costPerTree: 0, creditOverrun: 0,
-            equivalentLostTrees: 0, extraFlooded: 0, yieldPoints: points,
-            rows: [['Залікова частка дерев після поливу й віднімання затоплених', points, 12]], baseScore: points,
+            benchmarkTrees, benchmarkScoreableTrees, scoreableTrees, grownTrees: student.final, costPerTree: 0, creditOverrun: 0,
+            equivalentLostTrees: 0, extraFlooded, necessaryFlooded, yieldPoints: points,
+            rows: [['Залікова частка дерев після поливу й надлишкового затоплення', points, 12]], baseScore: points,
             economicPenalty: 0, overflowVolume: student.months.reduce((sum, month) => sum + month.overflow, 0),
             maximumMonthlyOverflow: Math.max(0, ...student.months.map((month) => month.overflow)),
             releasePenalty: 0, maximumSafeRelease: 0, finalScore: points, survivalRatio
@@ -1206,14 +1303,14 @@
         const studentCost = st.difficulty === 'high' ? projectCredits(st) : emptyCost;
         const benchmarkCost = st.difficulty === 'high' ? projectCredits(benchmark) : emptyCost;
         const benchmarkTrees = optimum.final;
-        const benchmarkScoreableTrees = Math.max(0, benchmarkTrees - (optimum.inBasin || 0));
-        const scoreableTrees = Math.max(0, student.final - student.inBasin);
+        const benchmarkScoreableTrees = Math.max(0, benchmarkTrees);
+        const extraFlooded = Math.max(0, student.inBasin - (optimum.inBasin || 0));
+        const scoreableTrees = Math.max(0, student.final - extraFlooded);
         const costPerTree = benchmarkScoreableTrees > 0 ? benchmarkCost.total / benchmarkScoreableTrees : 0;
         const creditOverrun = Math.max(0, studentCost.total - benchmarkCost.total);
         const equivalentLostTrees = costPerTree > 0 ? creditOverrun / costPerTree : 0;
         const survivalRatio = benchmarkTrees > 0 ? clamp(student.final / benchmarkTrees, 0, 1) : 0;
         const yieldPoints = benchmarkScoreableTrees > 0 ? 6 * clamp(scoreableTrees / benchmarkScoreableTrees, 0, 1) : 0;
-        const extraFlooded = Math.max(0, student.inBasin - optimum.inBasin);
         const damCapacityPoints = optimum.capacity > 0 ? clamp(student.capacity / optimum.capacity, 0, 1) * survivalRatio : 0;
         const maxFloodableTrees = Math.min(theoreticalTrees(st.crop), Math.floor((2 * 2000) / cropData(st).spacing));
         const floodCapacity = Math.max(1, maxFloodableTrees);
@@ -1233,7 +1330,7 @@
 
         const releasePenalty = Math.abs(maximumSafeRelease - st.release) > monthlyWaterTolerance ? 1 : 0;
         const rows = [
-          ['Заліковий урожай після віднімання затоплених дерев', yieldPoints, 6],
+          ['Заліковий урожай після віднімання лише надлишкового затоплення', yieldPoints, 6],
           ['Місткість греблі', damCapacityPoints, 1],
           ['Збереження дерев від затоплення', floodPreservationPoints, 1],
           ['Насос', equipmentPoints(st.pump, requiredPump(st), 0.75), 0.75],
@@ -1280,23 +1377,32 @@
         if (st.difficulty === 'low') {
           const month = student.months[0];
           const available = student.initialStorage + month.inflow;
-          $('#result-sub').textContent = 'Посаджено ' + fmt(st.treeCount) + ' · наприкінці року залишилося ' + fmt(student.final) + ' дерев · однаковий притік ' + fmt(month.inflow) + ' м³/міс.';
+          $('#result-sub').textContent = 'Посаджено ' + fmt(st.treeCount) + ' · наприкінці місяця залишилося ' + fmt(student.final) + ' дерев · притік ' + fmt(month.inflow) + ' м³';
+          const benchmarkMonth = benchmarkOutcome.months[0];
+          const benchmarkAvailable = benchmarkOutcome.initialStorage + benchmarkMonth.inflow;
           const simpleRows = [
-            ['Однаковий місячний притік упродовж 12 місяців', fmt(month.inflow) + ' м³'],
-            ['Запас у повній чаші на початок', fmt(student.initialStorage) + ' м³'],
-            ['Усього води на початок балансу', fmt(available) + ' м³'],
-            ['Потреба саду в поливі', fmt(month.need) + ' м³'],
-            ['Фактична подача на полив', fmt(month.used) + ' м³'],
-            ['Скид у річку', fmt(month.downstream) + ' м³'],
-            ['Перелив', fmt(month.overflow) + ' м³'],
-            ['Залишок у чаші', fmt(month.storage) + ' м³'],
-            ['Затоплено чашею греблі (не зменшує помісячний підрахунок)', fmt(student.inBasin) + ' дерев'],
-            ['Дерева у помісячній симуляції', fmt(student.final) + ' із ' + fmt(st.treeCount)],
-            ['Заліковий урожай після віднімання затоплених дерев', fmt(score.scoreableTrees) + ' дерев']
+            ['Розрахунковий місяць', month.month, benchmarkMonth.month],
+            ['Посаджено дерев', fmt(st.treeCount), fmt(optimum.treeCount)],
+            ['Форма чаші', basinShapeLabel(st.basinShape), basinShapeLabel(idealState.basinShape)],
+            ['Довжина чаші', fmt(st.length) + ' м', fmt(optimum.length) + ' м'],
+            ['Висота греблі', fmt(st.height) + ' м', fmt(optimum.height) + ' м'],
+            ['Місткість чаші', fmt(student.capacity) + ' м³', fmt(benchmarkOutcome.capacity) + ' м³'],
+            ['Місячний притік', fmt(month.inflow) + ' м³', fmt(benchmarkMonth.inflow) + ' м³'],
+            ['Запас у повній чаші на початок', fmt(student.initialStorage) + ' м³', fmt(benchmarkOutcome.initialStorage) + ' м³'],
+            ['Усього води на початок балансу', fmt(available) + ' м³', fmt(benchmarkAvailable) + ' м³'],
+            ['Потреба саду в поливі', fmt(month.need) + ' м³', fmt(benchmarkMonth.need) + ' м³'],
+            ['Фактична подача на полив', fmt(month.used) + ' м³', fmt(benchmarkMonth.used) + ' м³'],
+            ['Постійний скид у річку', fmt(st.release) + ' м³/міс.', fmt(idealState.release) + ' м³/міс.'],
+            ['Перелив', fmt(month.overflow) + ' м³', fmt(benchmarkMonth.overflow) + ' м³'],
+            ['Залишок у чаші', fmt(month.storage) + ' м³', fmt(benchmarkMonth.storage) + ' м³'],
+            ['Затоплено чашею греблі', fmt(student.inBasin) + ' дерев', fmt(benchmarkOutcome.inBasin) + ' дерев'],
+            ['Затоплено понад комп’ютерний оптимум', fmt(score.extraFlooded) + ' дерев', '0 дерев'],
+            ['Дерева наприкінці розрахунку', fmt(student.final) + ' із ' + fmt(st.treeCount), fmt(benchmarkOutcome.final) + ' із ' + fmt(idealState.treeCount)],
+            ['Заліковий урожай після врахування надлишкового затоплення', fmt(score.scoreableTrees) + ' дерев', fmt(benchmarkScore.scoreableTrees) + ' дерев']
           ];
-          $('#compare-table').innerHTML = '<thead><tr><th>Водний баланс · притік однаковий усі 12 місяців</th><th>Значення</th></tr></thead><tbody>' + simpleRows.map((row) => '<tr><td>' + row[0] + '</td><td>' + row[1] + '</td></tr>').join('') + '</tbody>';
-          $('#credit-score-table').innerHTML = '<thead><tr><th>Що оцінюється</th><th>Бал</th></tr></thead><tbody><tr><td>Залікова частка дерев після поливу й віднімання затоплених</td><td>' + fmt(score.finalScore, 2) + ' / 12</td></tr></tbody>';
-          $('#month-report').innerHTML = '<thead><tr><th>Крок симуляції</th><th>Початковий запас, м³</th><th>Притік, м³</th><th>Потреба, м³</th><th>Полив, м³</th><th>Скид, м³</th><th>Перелив, м³</th><th>Залишок, м³</th><th>Дерева в помісячній симуляції</th></tr></thead><tbody><tr><td>1 із 12</td><td>' + fmt(student.initialStorage) + '</td><td>' + fmt(month.inflow) + '</td><td>' + fmt(month.need) + '</td><td>' + fmt(month.used) + '</td><td>' + fmt(month.downstream) + '</td><td>' + fmt(month.overflow) + '</td><td>' + fmt(month.storage) + '</td><td>' + fmt(month.aliveAtStart) + ' → ' + fmt(month.alive) + '</td></tr></tbody>';
+          $('#compare-table').innerHTML = '<thead><tr><th>Параметр</th><th>Проєкт учня</th><th>Комп’ютерний оптимум</th></tr></thead><tbody>' + simpleRows.map((row) => '<tr><td>' + row[0] + '</td><td>' + row[1] + '</td><td>' + row[2] + '</td></tr>').join('') + '</tbody>';
+          $('#credit-score-table').innerHTML = '<thead><tr><th>Що оцінюється</th><th>Проєкт учня</th><th>Комп’ютерний оптимум</th></tr></thead><tbody><tr><td>Залікова частка дерев з урахуванням лише надлишкового затоплення</td><td>' + fmt(score.finalScore, 2) + ' / 12</td><td>' + fmt(benchmarkScore.finalScore, 2) + ' / 12</td></tr></tbody>';
+          $('#month-report').innerHTML = '<thead><tr><th>Місяць</th><th>Початковий запас, м³</th><th>Притік, м³</th><th>Потреба, м³</th><th>Полив, м³</th><th>Скид, м³</th><th>Перелив, м³</th><th>Залишок, м³</th><th>Дерева на початку → наприкінці</th></tr></thead><tbody><tr><td>' + month.month + '</td><td>' + fmt(student.initialStorage) + '</td><td>' + fmt(month.inflow) + '</td><td>' + fmt(month.need) + '</td><td>' + fmt(month.used) + '</td><td>' + fmt(month.downstream) + '</td><td>' + fmt(month.overflow) + '</td><td>' + fmt(month.storage) + '</td><td>' + fmt(month.aliveAtStart) + ' → ' + fmt(month.alive) + '</td></tr></tbody>';
           $('#results').hidden = false;
           return;
         }
@@ -1311,8 +1417,9 @@
           ['Місячна пропускна здатність труби', fmt(studentLimits.maxPipeWater) + ' м³', fmt(benchmarkLimits.maxPipeWater) + ' м³'],
           ['Довжина водосховища', fmt(st.length) + ' м', fmt(optimum.length) + ' м'],
           ['Висота греблі', fmt(st.height) + ' м', fmt(optimum.height) + ' м'],
-          ['Затоплено чашею греблі (рахуються окремо в підсумку)', fmt(student.inBasin) + ' дерев', fmt(benchmarkOutcome.inBasin) + ' дерев'],
-          ['Заліковий урожай після віднімання затоплених дерев', fmt(score.scoreableTrees) + ' дерев', fmt(benchmarkScore.scoreableTrees) + ' дерев'],
+          ['Затоплено чашею греблі', fmt(student.inBasin) + ' дерев', fmt(benchmarkOutcome.inBasin) + ' дерев'],
+          ['Затоплено понад комп’ютерний оптимум', fmt(score.extraFlooded) + ' дерев', '0 дерев'],
+          ['Заліковий урожай після віднімання лише надлишкового затоплення', fmt(score.scoreableTrees) + ' дерев', fmt(benchmarkScore.scoreableTrees) + ' дерев'],
           ['Об’єм чаші', fmt(student.capacity) + ' м³', fmt(optimum.outcome.capacity) + ' м³'],
           ['Запас на початок січня з грудня минулого року', fmt(student.initialStorage) + ' м³ · ' + (student.carryoverClamped ? 'чаша менша за розрахунковий залишок' : 'грудневий залишок орієнтира'), fmt(benchmarkOutcome.initialStorage) + ' м³ · грудневий залишок орієнтира'],
           ['Залишок після грудня цього року', fmt(student.months[11].storage) + ' м³', fmt(benchmarkOutcome.months[11].storage) + ' м³' + (noFeasibleBenchmark ? ' · стійкого перенесення немає' : ' · перенесення на січень')],
@@ -1393,7 +1500,7 @@
         renderResults(result, optimum, st, idealState, benchmarkOutcome, score, benchmarkScore);
         $('#quick-tree-count').textContent = fmt(result.final);
         $('#quick-score').textContent = fmt(score.finalScore, 1);
-        $('#sim-status').textContent = 'Рік завершено · залишилося ' + fmt(result.final) + ' дерев';
+        $('#sim-status').textContent = (st.difficulty === 'low' ? result.months[0].month + ' завершено' : 'Рік завершено') + ' · залишилося ' + fmt(result.final) + ' дерев';
         running = false;
         lockInputs(false);
         reportOasisSimulation(st, result, score, benchmarkScore, startedAt);
@@ -1427,18 +1534,48 @@
         resetResults();
         running = true;
         const studentCapacity = damReservoirCapacity(st.height, st.length, st.basinShape);
-        const optimum = preparedReference?.optimum || { length: st.length, height: st.height, treeCount: st.treeCount, inBasin: Math.min(st.treeCount, Math.floor((2 * st.length) / cropData(st).spacing)), capacity: studentCapacity, final: st.treeCount, outcome: { capacity: studentCapacity, final: st.treeCount } };
-        const idealState = preparedReference?.state || Object.assign({}, st);
+        let optimum = preparedReference?.optimum || null;
+        let idealState = preparedReference?.state || null;
         const studentSafeRelease = lowDifficulty ? null : findMaximumSafeRelease(st);
         const studentCarryoverClamped = !lowDifficulty && studentCapacity + 0.01 < preparedReference.initialStorage;
         const studentStartStorage = lowDifficulty ? studentCapacity : Math.min(studentCapacity, preparedReference.initialStorage);
-        const student = runWaterYear(st, false, st.length, st.height, studentStartStorage, 12, 0);
+        const student = runWaterYear(st, false, st.length, st.height, studentStartStorage, lowDifficulty ? 1 : 12, lowDifficulty ? lowDifficultyMonthIndex : 0);
         const gardenWillCompletelyDry = student.final === 0 && student.months.some((month) => month.droughtDeaths > 0);
         const gardenTreesAllDead = student.final === 0;
+        const riverbankTreesAllDead = student.months.every((month) => month.downstream + month.overflow <= 0.000001);
         student.carryoverClamped = studentCarryoverClamped;
         const benchmarkSafeRelease = lowDifficulty ? null : { release: largestSafeReleaseInteger(idealState.release), initialStorage: preparedReference.initialStorage, requiredCapacity: idealState.planningRequiredCapacity ?? optimum.requiredCapacity, feasible: idealState.planningFeasible ?? optimum.cyclicFeasible };
         if (!lowDifficulty) idealState.release = benchmarkSafeRelease.release;
-        const benchmarkOutcome = lowDifficulty ? student : runWaterYear(idealState, false, optimum.length, optimum.height, preparedReference.initialStorage);
+        let benchmarkOutcome;
+        if (lowDifficulty) {
+          // The benchmark planting density comes from the captured task area and crop spacing,
+          // never from the student's entered tree count or live controls.
+          const cropSpacing = cropData(st).spacing;
+          const maximumPlantableTrees = Math.floor(Math.max(0, Number(st.area) || 0) * 10000 / (cropSpacing * cropSpacing));
+          const benchmarkRelease = inflow[lowDifficultyMonthIndex];
+          const benchmarkHeight = maximumReservoirCapacityHeight;
+          const capacityPerMetre = Math.PI * benchmarkHeight * benchmarkHeight / 2;
+          const maximumBenchmarkCapacity = damReservoirCapacity(benchmarkHeight, 2000, 'cylinder');
+          const monthlyNeedPerTree = cropData(st).litresPerTreeDay * days[lowDifficultyMonthIndex] * demandFactor[lowDifficultyMonthIndex] / 1000;
+          const maximumTreesByWater = monthlyNeedPerTree > 0 ? Math.floor(maximumBenchmarkCapacity / monthlyNeedPerTree + 1e-9) : maximumPlantableTrees;
+          const benchmarkTreeCount = Math.max(1, Math.min(maximumPlantableTrees, maximumTreesByWater));
+          idealState = Object.assign({}, st, { treeCount: benchmarkTreeCount, height: benchmarkHeight, basinShape: 'cylinder', release: benchmarkRelease, mode: 'battery' });
+          const benchmarkNeed = requiredDailyWater(idealState) * days[lowDifficultyMonthIndex] * demandFactor[lowDifficultyMonthIndex];
+          const requiredStartingStorage = Math.max(0, benchmarkNeed + benchmarkRelease - inflow[lowDifficultyMonthIndex]);
+          const benchmarkLength = clamp(Math.max(1, Math.ceil(requiredStartingStorage / capacityPerMetre - 1e-9)), 1, 2000);
+          idealState.length = benchmarkLength;
+          idealState.pump = Math.ceil(requiredPump(idealState) * 10 - 1e-9) / 10;
+          idealState.pipe = Math.ceil(requiredPipe(idealState));
+          idealState.solar = Math.ceil(idealState.pump * 2 * 10 - 1e-9) / 10;
+          idealState.battery = Math.ceil(idealState.pump * 12 * 2 - 1e-9) / 2;
+          const benchmarkCapacity = damReservoirCapacity(benchmarkHeight, benchmarkLength, 'cylinder');
+          benchmarkOutcome = runWaterYear(idealState, true, benchmarkLength, benchmarkHeight, benchmarkCapacity, 1, lowDifficultyMonthIndex);
+          optimum = { length: benchmarkLength, height: benchmarkHeight, treeCount: idealState.treeCount, inBasin: benchmarkOutcome.inBasin, capacity: benchmarkCapacity, final: benchmarkOutcome.final, outcome: benchmarkOutcome };
+        } else {
+          optimum = preparedReference.optimum;
+          idealState = preparedReference.state;
+          benchmarkOutcome = runWaterYear(idealState, false, optimum.length, optimum.height, preparedReference.initialStorage);
+        }
         lockInputs(true);
         updateSimulationAction();
         let index = 0;
@@ -1452,12 +1589,13 @@
           const current = cells[calendarIndex];
           const monthResult = student.months[index];
           if (monthResult.droughtDeaths > 0) orchardDroughtOccurred = true;
-          if (monthResult.downstream <= 0.000001) riverbankDroughtOccurred = true;
+          const riverFlowBelowDam = monthResult.downstream + monthResult.overflow;
+          if (riverFlowBelowDam <= 0.000001) riverbankDroughtOccurred = true;
           if (monthResult.droughtDeaths > 0 && gardenWillCompletelyDry) orchardCompletelyDry = true;
           // Звіт показує цілі м³; залишок до 1 м³ вважаємо візуально порожньою чашею.
-          if (monthResult.storage <= visuallyEmptyDamThreshold) damCompletelyDry = true;
+          if (monthResult.storage <= visuallyEmptyDamThreshold && riverFlowBelowDam <= 0.000001) damCompletelyDry = true;
           updateSceneIllustration(Math.max(500, (student.months.length - index - 1) * 650 + 500));
-          if (!lowDifficulty && index === student.months.length - 1 && (gardenTreesAllDead || damCompletelyDry)) {
+          if (index === student.months.length - 1 && (gardenTreesAllDead || riverbankTreesAllDead || damCompletelyDry)) {
             const warning = $('#ecosystem-warning');
             warning.classList.add('is-visible');
             warning.setAttribute('aria-hidden', 'false');
@@ -1468,19 +1606,19 @@
           if (monthResult.reason === 'У чаші не вистачило води') shortReason = 'мало води';
           else if (monthResult.reason === 'Обмеження насоса або енергії') shortReason = 'насос/енергія';
           else if (monthResult.reason === 'Труба обмежила подачу') shortReason = 'труба';
-          else if (monthResult.downstream <= 0.000001) shortReason = 'суха річка';
+          else if (riverFlowBelowDam <= 0.000001) shortReason = 'суха річка';
           if (reasonNode) {
             reasonNode.textContent = shortReason;
             const details = [];
-            if (monthResult.downstream <= 0.000001) details.push('У річці нижче греблі не було води через відсутній скид');
+            if (riverFlowBelowDam <= 0.000001) details.push('У річці нижче греблі не було води через відсутній скид');
             if (monthResult.reason) details.push(monthResult.reason);
             if (details.length) reasonNode.title = details.join('. ');
             else reasonNode.removeAttribute('title');
           }
-          if (monthResult.droughtDeaths > 0 || monthResult.crowdingDeaths > 0 || monthResult.downstream <= 0.000001) current.classList.add('dry');
-          let status = (lowDifficulty ? 'Крок ' + (index + 1) + ' із 12' : monthResult.month) + ' · на початок ' + fmt(monthResult.aliveAtStart) + ' дерев';
+          if (monthResult.droughtDeaths > 0 || monthResult.crowdingDeaths > 0 || riverFlowBelowDam <= 0.000001) current.classList.add('dry');
+          let status = monthResult.month + ' · на початок ' + fmt(monthResult.aliveAtStart) + ' дерев';
 
-          if (index === 0) status = (lowDifficulty ? 'Крок 1 із 12' : monthResult.month) + ' · посаджено ' + fmt(st.treeCount) + ' · на початок ' + fmt(monthResult.aliveAtStart);
+          if (index === 0) status = monthResult.month + ' · посаджено ' + fmt(st.treeCount) + ' · на початок ' + fmt(monthResult.aliveAtStart);
 
 
 
@@ -1504,16 +1642,16 @@
         updateAll();
         prepareData({ randomize: false, clearTreeCount: false });
         if (difficultyControl.value === 'low') {
-          // 4 m × 10 m gives a full 628 m³ test basin without flooding date palms.
+          // A 51 m × 10 m half-cylinder stores enough for one dry month of drip irrigation.
           const testState = Object.assign({}, getState(), {
             crop: 'palm', treeCount: 1000, area: 10, rainMultiplier: 1,
-            basinShape: 'cylinder', length: 4, height: 10, mode: 'battery'
+            basinShape: 'cylinder', length: 51, height: 10, mode: 'battery'
           });
           testState.pump = Math.ceil(requiredPump(testState) * 10 - 1e-9) / 10;
           testState.pipe = Math.ceil(requiredPipe(testState));
           testState.solar = Math.ceil(testState.pump * 2 * 10 - 1e-9) / 10;
           testState.battery = Math.ceil(testState.pump * 12 * 2 - 1e-9) / 2;
-          testState.release = minimumMonthlyInflow;
+          testState.release = inflow[lowDifficultyMonthIndex];
           applyState(testState);
           prepared = true;
           simulationConsumed = false;
@@ -1677,6 +1815,15 @@
        $('#run-simulation').addEventListener('click', handleSimulationAction);
        $('#open-student-method').addEventListener('click', openStudentMethod);
        $('#close-student-method').addEventListener('click', () => $('#student-method-dialog').close());
+       $('#guide-tree-count-link').addEventListener('click', () => {
+         const dialog = $('#student-method-dialog');
+         if (dialog?.open) dialog.close();
+         setTimeout(() => {
+           controls.treeCount.scrollIntoView({ behavior: 'smooth', block: 'center' });
+           controls.treeCount.focus({ preventScroll: true });
+           controls.treeCount.select();
+         }, 0);
+       });
        $('#student-method-dialog').addEventListener('click', (event) => { if (event.target === $('#student-method-dialog')) $('#student-method-dialog').close(); });
        placeSliderHelpAtRangeEnd();
       window.addEventListener('openai:set_globals', (event) => {
@@ -1749,6 +1896,6 @@
   </script>
 </div>
 
-<script src="locale-en.js?v=20261126-0133"></script>
+<script src="locale-en.js?v=20261130-0323"></script>
 </body>
 </html>

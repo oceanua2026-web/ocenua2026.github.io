@@ -734,7 +734,7 @@ function renderMenuContent(sectionId) {
     schedule: renderScheduleSection,
     about: () => renderStaticSection("Про програму", [
       "Авторське право © Бортнік О. В. & Бортнік В. М., 2026. Усі права захищено.",
-        "Версія 2026.11.26.0133. Оновлено 26.11.2026 о 01:33 (Europe/Kyiv)."
+        "Версія 2026.11.30.0335. Оновлено 30.11.2026 о 03:35 (Europe/Kyiv)."
     ]),
     profile: renderExitSection
   };
@@ -3395,7 +3395,7 @@ function renderOasisSection() {
     <iframe
       class="oasis-module-frame"
       title="${english ? "Interactive STEM module “Oasis Ecosystem”" : "Інтерактивний STEM-модуль «Екосистема Оазис»"}"
-      src="modules/oasis/index.html?v=20261126-0133"
+      src="modules/oasis/index.html?v=20261130-0335"
       loading="eager"
       style="display:block;width:100%;height:calc(100dvh - 120px);min-height:620px;margin-top:48px;border:0;border-radius:16px;background:#f4f5ef"
     ></iframe>
