@@ -46,7 +46,8 @@ const menuContent = document.getElementById("menuContent");
 let activeMenuId = "";
 let activeSubmenuId = "";
 let selectedLearningGrade = "";
-let selectedFlashcardGrade = "11";
+const defaultFlashcardGrade = "10";
+let selectedFlashcardGrade = defaultFlashcardGrade;
 let selectedFlashcardSubject = "";
 let selectedFlashcardDiscipline = "";
 let selectedFlashcardCardIndex = 0;
@@ -62,6 +63,7 @@ let activeNmtSessionId = "";
 let selectedStatsSessionId = "";
 let selectedOasisStatsSessionId = "";
 let activeOasisFrameWindow = null;
+let activeOasisAmbience = null;
 const nmtDraftSelections = {};
 const loadedFlashcardScripts = new Set();
 const flashcardScriptPromises = new Map();
@@ -335,13 +337,13 @@ function getFlashcardYearKey(grade) {
 
 function getFlashcardGrades() {
   const configured = Object.keys(gradeFlashcardCatalog.grades || {});
-  return configured.length ? configured.sort((a, b) => Number(a) - Number(b)) : ["11"];
+  return configured.length ? configured.sort((a, b) => Number(a) - Number(b)) : [defaultFlashcardGrade];
 }
 
 function getDefaultFlashcardGrade() {
   const profileGrade = String(getProfile().grade || "");
   const grades = getFlashcardGrades();
-  return grades.includes(profileGrade) ? profileGrade : (grades.includes("11") ? "11" : grades[0]);
+  return grades.includes(profileGrade) ? profileGrade : (grades.includes(defaultFlashcardGrade) ? defaultFlashcardGrade : grades[0]);
 }
 
 function buildFlashcardGradeData(grade) {
@@ -660,6 +662,7 @@ function openMenu(sectionId = "") {
 }
 
 function returnHome() {
+  stopOasisAmbience();
   oceanuaApp.classList.remove("is-section-view");
   activeMenuId = "";
   activeSubmenuId = "";
@@ -708,6 +711,7 @@ function renderMenu(sectionId = activeMenuId) {
 }
 
 function renderMenuContent(sectionId) {
+  stopOasisAmbience();
   if (sectionId === "profile-place") {
     renderProfilePlaceSection();
     return;
@@ -733,8 +737,8 @@ function renderMenuContent(sectionId) {
     python: () => window.renderPythonLessons(),
     schedule: renderScheduleSection,
     about: () => renderStaticSection("Про програму", [
-      "Авторське право © Бортнік О. В. & Бортнік В. М., 2026. Усі права захищено.",
-        "Версія 2026.11.30.0335. Оновлено 30.11.2026 о 03:35 (Europe/Kyiv)."
+      "Авторське право © Бортнік В. М., 2026. Усі права захищено.",
+        "Версія 2026.12.14.1132. Оновлено 14.12.2026 о 11:32 (Europe/Kyiv)."
     ]),
     profile: renderExitSection
   };
@@ -2019,9 +2023,13 @@ function formatOasisStatsNumber(value, digits = 1) {
     : "—";
 }
 
+function getOasisFinalGrade(session) {
+  return Math.ceil(Number(session.finalScore ?? session.score?.finalScore ?? 0));
+}
+
 function renderOasisStatsPanel(sessions, selectedSession) {
   const averageScore = sessions.length
-    ? formatOasisStatsNumber(sessions.reduce((sum, session) => sum + Number(session.finalScore || 0), 0) / sessions.length, 1)
+    ? formatOasisStatsNumber(Math.ceil(sessions.reduce((sum, session) => sum + getOasisFinalGrade(session), 0) / sessions.length), 0)
     : "—";
   const plantedTrees = sessions.reduce((sum, session) => sum + Number(session.treeCount || 0), 0);
   const remainingTrees = sessions.reduce((sum, session) => sum + Number(session.finalTrees || 0), 0);
@@ -2044,12 +2052,12 @@ function renderOasisStatsPanel(sessions, selectedSession) {
 function renderOasisStatsRow(session, selectedSession) {
   const crop = session.cropLabel || session.crop || "Культура";
   const difficultyLabel = session.difficulty === "low" ? "легкий варіант" : session.difficulty === "high" ? "складний варіант" : "середній варіант";
-  const endLabel = "наприкінці року";
+  const endLabel = session.difficulty === "low" ? "наприкінці місяця" : "наприкінці року";
   return '<button class="result-row oasis-stats-row' + (session.id === selectedSession?.id ? " is-selected" : "") +
     '" type="button" data-oasis-session-id="' + escapeHtml(session.id) + '">' +
     '<strong>' + escapeHtml(crop) + ' · ' + escapeHtml(formatOasisStatsNumber(session.area, 1)) + ' га</strong>' +
     '<span>' + escapeHtml(formatDateTime(session.completedAt || session.startedAt)) + ' · ' + escapeHtml(difficultyLabel) + ' · оцінка ' +
-    escapeHtml(formatOasisStatsNumber(session.finalScore, 1)) + '/12 · дерев ' + endLabel + ' ' +
+    escapeHtml(formatOasisStatsNumber(getOasisFinalGrade(session), 0)) + '/12 · дерев ' + endLabel + ' ' +
     escapeHtml(formatOasisStatsNumber(session.finalTrees, 0)) + '</span></button>';
 }
 
@@ -2062,19 +2070,19 @@ function renderOasisStatsDetails(session) {
   const scoreableTrees = Number(session.scoreableTrees ?? Math.max(0, Number(session.finalTrees || 0) - floodedTrees));
   const treeSummary = '<h4>Підсумок дерев</h4><div class="oasis-month-table-wrap"><table class="oasis-stats-table"><thead><tr><th>Показник</th><th>Кількість</th></tr></thead><tbody>' +
     '<tr><td>Дерева у помісячній симуляції</td><td>' + number(session.finalTrees, 0) + '</td></tr>' +
-    '<tr><td>Затоплено чашею греблі (рахуються окремо)</td><td>' + number(floodedTrees, 0) + '</td></tr>' +
+    '<tr><td>Затоплено басейном дамби (рахуються окремо)</td><td>' + number(floodedTrees, 0) + '</td></tr>' +
     '<tr><td><strong>Заліковий урожай після віднімання затоплених дерев</strong></td><td><strong>' + number(scoreableTrees, 0) + '</strong></td></tr>' +
     '</tbody></table></div>';
   const scoreTable = scoreRows.length
     ? '<div class="oasis-month-table-wrap"><table class="oasis-stats-table"><thead><tr><th>Категорія</th><th>Бали</th><th>Максимум</th></tr></thead><tbody>' +
       scoreRows.map((row) => '<tr><td>' + escapeHtml(row[0]) + '</td><td>' + number(row[1], 2) + '</td><td>' + number(row[2], 2) + '</td></tr>').join("") +
-      '<tr><td><strong>Підсумкова оцінка</strong></td><td><strong>' + number(score.finalScore, 2) + '</strong></td><td>12</td></tr></tbody></table></div>'
+      '<tr><td><strong>Підсумкова оцінка</strong></td><td><strong>' + number(getOasisFinalGrade(session), 0) + '</strong></td><td>12</td></tr></tbody></table></div>'
     : "";
   const reportMonths = session.difficulty === "low" ? months.slice(0, 1) : months;
   const monthTable = months.length
-    ? '<h4>' + (session.difficulty === "low" ? 'Один крок повторюваного місячного балансу' : 'Місячний баланс води та дерев') + '</h4><div class="oasis-month-table-wrap"><table class="oasis-stats-table"><thead><tr>' +
-      (session.difficulty === "low" ? '<th>Крок моделі</th>' : '<th>Місяць</th>') + '<th>Притік, м³</th><th>Скид, м³</th><th>Подача обладнання, м³</th><th>Використано, м³</th><th>Перелив, м³</th><th>Залишок, м³</th><th>Дерева на початку</th><th>Дерева наприкінці</th><th>Втрати від посухи</th><th>Понад місткість саду</th></tr></thead><tbody>' +
-      reportMonths.map((month) => '<tr><td>' + escapeHtml(session.difficulty === "low" ? 'Перший крок' : (month.month || "—")) + '</td><td>' + number(month.inflow, 0) + '</td><td>' +
+    ? '<h4>' + (session.difficulty === "low" ? 'Баланс води за один місяць' : 'Місячний баланс води та дерев') + '</h4><div class="oasis-month-table-wrap"><table class="oasis-stats-table"><thead><tr>' +
+      '<th>Місяць</th>' + '<th>Притік, м³</th><th>Скид, м³</th><th>Подача обладнання, м³</th><th>Використано, м³</th><th>Перелив, м³</th><th>Залишок, м³</th><th>Дерева на початку</th><th>Дерева наприкінці</th><th>Втрати від посухи</th><th>Понад місткість саду</th></tr></thead><tbody>' +
+      reportMonths.map((month) => '<tr><td>' + escapeHtml(month.month || "—") + '</td><td>' + number(month.inflow, 0) + '</td><td>' +
         number(month.downstream, 0) + '</td><td>' + number(month.equipmentLimit, 0) + '</td><td>' + number(month.used, 0) +
         '</td><td>' + number(month.overflow, 0) + '</td><td>' + number(month.storage, 0) +
         '</td><td>' + number(month.aliveAtStart, 0) + '</td><td>' + number(month.alive, 0) + '</td><td>' +
@@ -2086,7 +2094,7 @@ function renderOasisStatsDetails(session) {
   const scoreDetails = session.difficulty === "high"
     ? ' · економічний штраф ' + number(score.economicPenalty, 2) + ' · штраф за скид ' + number(score.releasePenalty, 2) + ' · витрати ' + number(score.studentCost, 0) + ' кредитів.'
     : session.difficulty === "low" ? ' · грошових штрафів не застосовувалося.' : ' · без грошових витрат та економічного штрафу.';
-  const endLabel = "наприкінці року";
+  const endLabel = session.difficulty === "low" ? "наприкінці місяця" : "наприкінці року";
   return '<div class="linked-panel stats-session-detail oasis-stats-detail"><strong>' +
     escapeHtml(session.cropLabel || session.crop || "Симуляція Oasis") + ' · ' + number(session.area, 1) + ' га</strong>' +
     '<p>Старт: ' + escapeHtml(formatDateTime(session.startedAt)) + ' · завершення: ' + escapeHtml(formatDateTime(session.completedAt)) + '</p>' +
@@ -2096,11 +2104,14 @@ function renderOasisStatsDetails(session) {
     '<p>Дощ ×' + number(session.rainMultiplier) + ' · посаджено ' + number(session.treeCount, 0) +
     ' дерев · ' + endLabel + ' залишилося ' + number(session.finalTrees, 0) +
     (session.difficulty === "low" ? ' дерев.</p>' : ' · комп’ютерний орієнтир ' + number(session.benchmarkTrees, 0) + ' дерев.</p>') +
-    '<p>Гребля ' + number(session.damLength, 0) + ' × ' + number(session.damHeight, 0) + ' м · скид ' +
+    (Number.isFinite(session.basinVolume) ? '<p>Об’єм басейну дамби ' + number(session.basinVolume) + ' м³ · екологічний резерв ' + number(session.ecologicalReserve) + ' м³.</p>' : '') +
+    '<p>Гребля ' + number(session.damLength, session.difficulty === "low" ? 2 : 0) + ' × ' + number(session.damHeight, session.difficulty === "low" ? 2 : 0) + ' м · скид ' +
     number(session.release, 0) + ' м³/міс. · труба ' + number(session.pipe, 0) + ' мм · насос ' +
-    number(session.pump) + ' кВт · панелі ' + number(session.solar) + ' кВт · акумулятор ' +
+    (session.pump > 0 && session.pump < 0.1 ? number(session.pump * 1000) + ' Вт' : number(session.pump) + ' кВт') +
+    ' · панелі ' + number(session.solar) + ' кВт · акумулятор ' +
     number(session.battery) + ' кВт·год.</p>' +
-    '<p>Оцінка ' + number(score.finalScore, 2) + '/12 · базові бали ' + number(score.baseScore, 2) + scoreDetails + '</p>' +
+    '<p>Оцінка ' + number(getOasisFinalGrade(session), 0) + '/12 · базові бали ' + number(score.baseScore, 2) + scoreDetails + '</p>' +
+    (Number.isFinite(score.reservePenalty) ? '<p>Штраф за нестачу екологічного резерву ' + number(score.reservePenalty, 0) + ' бал.</p>' : '') +
     treeSummary + scoreTable + monthTable + '</div>';
 }
 
@@ -3389,28 +3400,67 @@ async function loadSchedulePhoto(userKey, renderToken, copy, elements) {
   }
 }
 
+function stopOasisAmbience() {
+  activeOasisFrameWindow = null;
+  activeOasisAmbience?.stop();
+  activeOasisAmbience = null;
+}
+
+function oasisFrameTitle() {
+  return window.OCEANUA_LOCALE?.language === "en"
+    ? "Interactive STEM module “Oasis Ecosystem”"
+    : "Інтерактивний STEM-модуль «Екосистема Оазис»";
+}
+
+function shareOasisLanguage(frame) {
+  frame.title = oasisFrameTitle();
+  const targetOrigin = location.protocol === "file:" ? "*" : location.origin;
+  frame.contentWindow?.postMessage({ type: "oceanua-language", language: window.OCEANUA_LOCALE?.language === "en" ? "en" : "uk" }, targetOrigin);
+}
+
 function renderOasisSection() {
-  const english = window.OCEANUA_LOCALE?.language === "en";
   menuContent.innerHTML = `
+    <audio class="oasis-menu-ambience" src="modules/oasis/assets/oasis-birds-and-brook.wav?v=20261210-0059" preload="none" loop></audio>
     <iframe
       class="oasis-module-frame"
-      title="${english ? "Interactive STEM module “Oasis Ecosystem”" : "Інтерактивний STEM-модуль «Екосистема Оазис»"}"
-      src="modules/oasis/index.html?v=20261130-0335"
+      title="${oasisFrameTitle()}"
+      src="modules/oasis/index.html?v=20261214-1125&amp;parentAudio=1"
       loading="eager"
-      style="display:block;width:100%;height:calc(100dvh - 120px);min-height:620px;margin-top:48px;border:0;border-radius:16px;background:#f4f5ef"
+      style="display:block;width:100%;height:calc(100dvh - 104px);margin-top:48px;border:0;border-radius:16px;background:#f4f5ef"
     ></iframe>
   `;
   const frame = menuContent.querySelector(".oasis-module-frame");
-  activeOasisFrameWindow = frame.contentWindow;
+  const frameWindow = frame.contentWindow;
+  const targetOrigin = location.protocol === "file:" ? "*" : location.origin;
+  activeOasisFrameWindow = frameWindow;
+  activeOasisAmbience = window.createOasisAmbience(menuContent.querySelector(".oasis-menu-ambience"), (enabled) => {
+    if (activeOasisFrameWindow === frameWindow) {
+      frameWindow.postMessage({ type: "oceanua-oasis-ambience-state", enabled }, targetOrigin);
+    }
+  });
+  // Start the audio in the same document and click that opened the module.
+  activeOasisAmbience.play();
   frame.addEventListener("load", () => {
-    frame.contentWindow?.postMessage({ type: "oceanua-language", language: english ? "en" : "uk" }, window.location.origin);
+    if (activeOasisFrameWindow !== frameWindow) return;
+    shareOasisLanguage(frame);
+    activeOasisAmbience.update();
   }, { once: true });
 }
 
+window.addEventListener("pagehide", () => activeOasisAmbience?.stop());
+window.addEventListener("pageshow", () => activeOasisAmbience?.play());
 window.addEventListener("message", (event) => {
-  if (event.source !== activeOasisFrameWindow || event.data?.type !== "oceanua-oasis-result") return;
+  if (event.source !== activeOasisFrameWindow) return;
+  if (event.data?.type === "oceanua-oasis-ambience") {
+    const sourceOrigin = location.protocol === "file:" ? "null" : location.origin;
+    if (event.origin !== sourceOrigin || !activeOasisAmbience) return;
+    if (event.data.action === "toggle") activeOasisAmbience.toggle();
+    else if (event.data.action === "play") activeOasisAmbience.play();
+    return;
+  }
+  if (event.data?.type !== "oceanua-oasis-result") return;
   const session = event.data.session;
-  const expectedMonths = 12;
+  const expectedMonths = session?.difficulty === "low" ? 1 : 12;
   if (!session || typeof session.id !== "string" || !session.id || !Array.isArray(session.months) || session.months.length !== expectedMonths) return;
   const requiredNumbers = ["area", "treeCount", "finalTrees", "finalScore", "dayHours", "nightHours"];
   if (requiredNumbers.some((key) => !Number.isFinite(Number(session[key])))) return;
@@ -3433,6 +3483,8 @@ profileEntry.addEventListener("click", () => openMenu("profile"));
 window.addEventListener("oceanua-language-change", () => {
   renderMenu(activeMenuId);
   updateProfileStatus();
+  const oasisFrame = menuContent.querySelector(".oasis-module-frame");
+  if (oasisFrame) shareOasisLanguage(oasisFrame);
 });
 
 window.addEventListener("keydown", (event) => {
